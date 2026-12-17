@@ -1,0 +1,2 @@
+# Normalize text in this Windows/WSL workflow while retaining binary detection.
+* text=auto eol=lf
