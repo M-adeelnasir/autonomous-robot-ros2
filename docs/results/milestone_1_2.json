@@ -1,0 +1,247 @@
+{
+  "milestone": "1.2",
+  "validation_date": "2026-12-19",
+  "platform": "ROS 2 Jazzy / Ubuntu-24.04 WSL2 / Windows Webots R2025a",
+  "world_timestep_ms": 32,
+  "controller_port": 1235,
+  "final_test_ros_domain_id": 183,
+  "build": {
+    "packages": [
+      "autonav_simulation",
+      "autonav_bringup"
+    ],
+    "exit_code": 0
+  },
+  "tests": {
+    "collected": 8,
+    "passed": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "tool": "flake8",
+    "configuration": ".flake8",
+    "exit_code": 0
+  },
+  "live_runs": [
+    {
+      "run": 1,
+      "date": "2026-12-17",
+      "gui": false,
+      "observation": "Failed: remote asset loading stalled",
+      "check": {
+        "passed": false,
+        "heartbeat_messages": 0,
+        "clock_messages": 0,
+        "heartbeat_stamps_ns": [],
+        "step_counts": [],
+        "clock_publishers": 0,
+        "heartbeat_publishers": 0,
+        "errors": []
+      },
+      "checker_trailing_output": "[ros2run]: Process exited with failure 1"
+    },
+    {
+      "run": 2,
+      "date": "2026-12-17",
+      "gui": true,
+      "observation": "Failed: GUI confirmed Downloading assets at 0%",
+      "check": {
+        "passed": false,
+        "heartbeat_messages": 0,
+        "clock_messages": 0,
+        "heartbeat_stamps_ns": [],
+        "step_counts": [],
+        "clock_publishers": 0,
+        "heartbeat_publishers": 0,
+        "errors": []
+      },
+      "checker_trailing_output": "[ros2run]: Process exited with failure 1"
+    },
+    {
+      "run": 3,
+      "date": "2026-12-17",
+      "gui": false,
+      "observation": "Connection passed; later process inspection found a leftover driver",
+      "check": {
+        "passed": true,
+        "heartbeat_messages": 3,
+        "clock_messages": 65,
+        "heartbeat_stamps_ns": [
+          32000000,
+          1056000000,
+          2080000000
+        ],
+        "step_counts": [
+          1,
+          33,
+          65
+        ],
+        "clock_publishers": 1,
+        "heartbeat_publishers": 1,
+        "errors": []
+      },
+      "checker_trailing_output": ""
+    },
+    {
+      "run": 4,
+      "date": "2026-12-19",
+      "gui": false,
+      "observation": "Failed: two heartbeat publishers; signal-handler change insufficient",
+      "check": {
+        "passed": false,
+        "heartbeat_messages": 25,
+        "clock_messages": 772,
+        "heartbeat_stamps_ns": [
+          32000000,
+          1056000000,
+          2080000000,
+          3104000000,
+          4128000000,
+          5152000000,
+          6176000000,
+          7200000000,
+          8224000000,
+          9248000000,
+          10272000000,
+          11296000000,
+          12320000000,
+          13344000000,
+          14368000000,
+          15392000000,
+          16416000000,
+          17440000000,
+          18464000000,
+          19488000000,
+          20512000000,
+          21536000000,
+          22560000000,
+          23584000000,
+          24608000000
+        ],
+        "step_counts": [
+          1,
+          33,
+          65,
+          97,
+          129,
+          161,
+          193,
+          225,
+          257,
+          289,
+          321,
+          353,
+          385,
+          417,
+          449,
+          481,
+          513,
+          545,
+          577,
+          609,
+          641,
+          673,
+          705,
+          737,
+          769
+        ],
+        "clock_publishers": 1,
+        "heartbeat_publishers": 2,
+        "errors": []
+      },
+      "checker_trailing_output": "[ros2run]: Process exited with failure 1"
+    },
+    {
+      "run": 5,
+      "date": "2026-12-19",
+      "gui": false,
+      "observation": "Passed with bounded containment; no active fixture driver afterward",
+      "check": {
+        "passed": true,
+        "heartbeat_messages": 3,
+        "clock_messages": 65,
+        "heartbeat_stamps_ns": [
+          32000000,
+          1056000000,
+          2080000000
+        ],
+        "step_counts": [
+          1,
+          33,
+          65
+        ],
+        "clock_publishers": 1,
+        "heartbeat_publishers": 1,
+        "errors": []
+      },
+      "checker_trailing_output": ""
+    },
+    {
+      "run": 6,
+      "date": "2026-12-19",
+      "gui": true,
+      "observation": "Passed fresh GUI-enabled relaunch; no active fixture driver afterward",
+      "check": {
+        "passed": true,
+        "heartbeat_messages": 3,
+        "clock_messages": 65,
+        "heartbeat_stamps_ns": [
+          32000000,
+          1056000000,
+          2080000000
+        ],
+        "step_counts": [
+          1,
+          33,
+          65
+        ],
+        "clock_publishers": 1,
+        "heartbeat_publishers": 1,
+        "errors": []
+      },
+      "checker_trailing_output": ""
+    }
+  ],
+  "stopped_fixture_check": {
+    "expected_exit_code": 1,
+    "observed_exit_code": 1,
+    "check": {
+      "passed": false,
+      "heartbeat_messages": 0,
+      "clock_messages": 0,
+      "heartbeat_stamps_ns": [],
+      "step_counts": [],
+      "clock_publishers": 0,
+      "heartbeat_publishers": 0,
+      "errors": []
+    },
+    "checker_trailing_output": "[ros2run]: Process exited with failure 1"
+  },
+  "shutdown": {
+    "launch_exit_code": 0,
+    "forced_owned_process_group_cleanup_required": true,
+    "active_autonav_driver_processes_after_each_final_run": 0,
+    "windows_fixture_port_released": true,
+    "graceful_upstream_disconnect_verified": false
+  },
+  "raw_logs": "log/milestone_1_2 (ignored local files)",
+  "source_sha256": {
+    "src/autonav_bringup/CMakeLists.txt": "53609ba1e586c714fc02e2f9f887de3c7a70104e24bab42b71bb83485943cf9f",
+    "src/autonav_bringup/launch/bridge_probe.launch.py": "ea8a0cd239bae6a0dbcb53b2db8ef76bbb44e7b4255f02a81e99c87f00b4f2b8",
+    "src/autonav_bringup/package.xml": "5add964ccef1755e786819b347d1ec1c6abdfde16ba0690e22606eac7d0342f3",
+    "src/autonav_simulation/autonav_simulation/__init__.py": "504b9089a87628fa4ec1b2a63830b4c2c458edffbf1b004265854394cae12a75",
+    "src/autonav_simulation/autonav_simulation/bridge_probe.py": "009804ca3dd1ae71d9188666700d2e546884fa7b143f96efd361f8eaf73fb42c",
+    "src/autonav_simulation/autonav_simulation/check_bridge.py": "772a9014e7e5514aa06bf574018e4849c62eff1c99d04b19d36fe96b59202e47",
+    "src/autonav_simulation/autonav_simulation/managed_controller.py": "c7e4d93237d503d6ac9895fbb333cb5def2d1c841a222b29b529313ee82f6c8e",
+    "src/autonav_simulation/autonav_simulation/network.py": "f92e400d619e4e28a981f32ea8287a7a3f086c187765d49e449c140f82846587",
+    "src/autonav_simulation/config/bridge_probe.urdf": "ec6740e16b642f6799403df1e4ce9d386181c70ff2f2902638865ac6c108d1a6",
+    "src/autonav_simulation/package.xml": "b068d56d287389a296968aa49b5d609dc26da3becc6ea375657f26e7a35903db",
+    "src/autonav_simulation/setup.cfg": "21a4533bf9511ebd1a7416e3c72874200dbff645d8472fa6e99285364514eae4",
+    "src/autonav_simulation/setup.py": "6a517eed6d9117113bdfb78e599865e1b471743c9b5e23d1b5639d2818b58e81",
+    "src/autonav_simulation/test/test_managed_controller.py": "0c8153b22c91a23856bc873c3a32e58bae8fd173e75cbb7f877f97a311bce468",
+    "src/autonav_simulation/test/test_network.py": "fa9b930f9691a74e85e9c44726afe3918a34242c8bd235173c6302f9a61dd7e3",
+    "src/autonav_simulation/worlds/bridge_probe.wbt": "d9006cfbf90f9f5b4e75bb416d4b8441de02f8b37760d71786e2480d62af11c7"
+  }
+}

@@ -28,7 +28,7 @@ WSLg display variables and /dev/dxg are present. Rendering performance has not
 been measured. WSL's large virtual filesystem capacity must not be interpreted
 as free physical storage on the Windows backing drive.
 
-## Missing packages and incremental introduction
+## Initial missing-package findings (before milestone 1.2)
 
 | Dependency | Audit finding | Plan |
 |---|---|---|
@@ -68,3 +68,23 @@ The bridge's 2025.0.0 release targets Webots R2025a:
 [Cyberbotics release](https://github.com/cyberbotics/webots_ros2/releases/tag/2025.0.0).
 The release launcher includes WSL handling for the Windows executable:
 [launcher source](https://raw.githubusercontent.com/cyberbotics/webots_ros2/2025.0.0/webots_ros2_driver/webots_ros2_driver/webots_launcher.py).
+
+## Milestone 1.2 changes — confirmed 2026-12-19
+
+Six packages were installed, with no package upgrades/removals:
+
+| Package | Installed Debian version |
+|---|---|
+| ros-jazzy-webots-ros2-driver | 2025.0.0-1noble.20261105.110254 |
+| ros-jazzy-webots-ros2-importer | 2025.0.0-1noble.20261104.172312 |
+| ros-jazzy-webots-ros2-msgs | 2025.0.0-1noble.20261105.062130 |
+| ros-jazzy-xacro | 2.1.1-1noble.20261025.230251 |
+| ros-jazzy-vision-msgs | 4.1.1-3noble.20261105.061031 |
+| python3-collada | 0.7.2-1 |
+
+Xacro arrived as a required bridge dependency. No Nav2, SLAM Toolbox or estimator
+was introduced. Existing flake8 tooling was used without installing a new linter.
+
+Live Windows Webots startup/controller connections are now verified for the
+integration fixture, superseding the initial audit's startup limitation.
+Rendering performance, navigation and physical robot operation remain unmeasured.

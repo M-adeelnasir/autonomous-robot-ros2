@@ -55,3 +55,25 @@ algorithm or demonstrated conceptual mastery recorded yet.
 During the robot-model milestone, derive and implement a small wheel-velocity
 conversion, verify straight and turning cases, and explain the effects of wrong
 wheel radius, wrong wheel separation and reversed motor signs.
+
+## Milestone 1.2 — integration and lifecycle
+
+Adeel explicitly requested this milestone; earlier exercise answers remain
+pending. The written introduction and implementation now cover:
+
+- External controllers: matching simulator host, port and robot name.
+- One physics step owner, one /clock publisher and step-driven heartbeats.
+- Simulation timestamps versus monotonic wall-time health-check deadlines.
+- DNS tunneling versus Windows host addressing in WSL.
+- Why a stopped wrapper or released TCP port does not prove its driver exited.
+- Process ownership, bounded cleanup and the remaining graceful-shutdown limit.
+
+**Introduced:** the concepts above and the milestone guide.
+**Practiced by Adeel:** not yet recorded.
+**Implemented independently by Adeel:** not yet recorded.
+**Further study:** pause/resume behaviour, graph presence versus data progress,
+and why a heartbeat is insufficient evidence of correct robot movement.
+
+Complete the practical task in MILESTONE_1_2.md and add your observations here.
+Explain why heartbeat stamps differ by 1.024 s with a 32 ms step and a nominal
+1 s publication period. Your answers remain learner-owned.

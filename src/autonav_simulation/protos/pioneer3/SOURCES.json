@@ -1,0 +1,126 @@
+{
+  "upstream": "cyberbotics/webots",
+  "revision": "R2025a",
+  "files": [
+    {
+      "path": "Pioneer3dx.proto",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3dx.proto",
+      "sha256": "fcf77cdb0d4326e18c9d8f8938b3e4fd8d2de965565cf64c305529716f9528b4",
+      "bytes": 124687
+    },
+    {
+      "path": "Pioneer3DistanceSensor.proto",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/Pioneer3DistanceSensor.proto",
+      "sha256": "75a800aa1868a2c8110bf56d2c528f8b6cab2b3912aba91f71308804bc8d805f",
+      "bytes": 8771
+    },
+    {
+      "path": "textures/body_3dx_base_color.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/body_3dx_base_color.jpg",
+      "sha256": "66dbeedd342d18ea15cae0584e66bf197d0a2550dbbad72e90f3ffb6817f6567",
+      "bytes": 35073
+    },
+    {
+      "path": "textures/body_3dx_metalness.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/body_3dx_metalness.jpg",
+      "sha256": "c23c83a85ff7749f8c18287513dba888e02574f9c8c77d6e9d63cf21f4825adc",
+      "bytes": 19996
+    },
+    {
+      "path": "textures/body_3dx_normal.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/body_3dx_normal.jpg",
+      "sha256": "e670b689ba839b839ba6fe089e13211c65e736835744cc480ab7db4283beea13",
+      "bytes": 32734
+    },
+    {
+      "path": "textures/body_3dx_occlusion.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/body_3dx_occlusion.jpg",
+      "sha256": "a3c787bf121d0ac8e489e999bf00f5b15f6027989442c7a151ed40b3be385da2",
+      "bytes": 12279
+    },
+    {
+      "path": "textures/body_3dx_roughness.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/body_3dx_roughness.jpg",
+      "sha256": "37f19996af91e9a3c53f7b0b39250ebf9fabc8499dd7793d6a153e34e73cfd70",
+      "bytes": 68263
+    },
+    {
+      "path": "textures/caster_wheel_base_color.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/caster_wheel_base_color.jpg",
+      "sha256": "2de41592066d52f1892047b8675f3e8fb2b85c9744c7037519cc47272313b168",
+      "bytes": 110811
+    },
+    {
+      "path": "textures/caster_wheel_normal.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/caster_wheel_normal.jpg",
+      "sha256": "3bc731ce5bf1e31817a7dc3972e64f60adcf0feeeb134384f2ed194c2c71f412",
+      "bytes": 199206
+    },
+    {
+      "path": "textures/caster_wheel_occlusion.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/caster_wheel_occlusion.jpg",
+      "sha256": "6b1f17e4e1e91605fc4b32029ba82cb973428fbb5f5f1c27f34326d5d3f1ca71",
+      "bytes": 104383
+    },
+    {
+      "path": "textures/caster_wheel_roughness.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/caster_wheel_roughness.jpg",
+      "sha256": "f99d6e9d07f9dced47419d58f87fbad854c8d360f3bbd2433c2b3df6e989239b",
+      "bytes": 144902
+    },
+    {
+      "path": "textures/honeycomb_base_color.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/honeycomb_base_color.jpg",
+      "sha256": "5ca54e8b1800e600eb4fc48aa405bfc6ab49269a85269eeb9b3c5c762a95e515",
+      "bytes": 17491
+    },
+    {
+      "path": "textures/honeycomb_normal.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/honeycomb_normal.jpg",
+      "sha256": "dec719d640d259606ccc7a051c64880544850c195fa41a087571e980a9dade92",
+      "bytes": 177312
+    },
+    {
+      "path": "textures/serial_plug.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/serial_plug.jpg",
+      "sha256": "8d81c4791c0714414483c21a3087feae0f57d736aaf927caddabbe43f6e9ec1e",
+      "bytes": 1583
+    },
+    {
+      "path": "textures/smooth_rubber_base_color.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/smooth_rubber_base_color.jpg",
+      "sha256": "604aee963951a95211691b09303de3210bbae4b7e7d678a71a5d8ab205a5685a",
+      "bytes": 134779
+    },
+    {
+      "path": "textures/smooth_rubber_normal.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/smooth_rubber_normal.jpg",
+      "sha256": "1712b9a709f5bfdd5098abf9cac1395c9e5a17e2be2502df6547ce6ca3f2d7c1",
+      "bytes": 242495
+    },
+    {
+      "path": "textures/smooth_rubber_occlusion.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/smooth_rubber_occlusion.jpg",
+      "sha256": "ca5001115860ecca9aaf399408dfd3b327e576067e1144efee93bd54416225f9",
+      "bytes": 120772
+    },
+    {
+      "path": "textures/smooth_rubber_roughness.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/smooth_rubber_roughness.jpg",
+      "sha256": "9e15e43f635ed5bb4bc6742f6c9a5ceeeb5e0301cc0d540f886788b336d30081",
+      "bytes": 166545
+    },
+    {
+      "path": "textures/top_3dx_base_color.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/top_3dx_base_color.jpg",
+      "sha256": "b4ab612288832e48aaee20b693f533eb17a004522dae99bb3adbf5db21c495c5",
+      "bytes": 16922
+    },
+    {
+      "path": "textures/top_3dx_normal.jpg",
+      "source": "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/adept/pioneer3/protos/textures/top_3dx_normal.jpg",
+      "sha256": "bf2a788f162968c1c505a680c0db17636d436833c95f8c3e177f4bf540504e51",
+      "bytes": 52056
+    }
+  ]
+}

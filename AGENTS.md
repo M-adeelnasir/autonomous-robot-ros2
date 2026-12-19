@@ -38,5 +38,6 @@
 
 ## Current boundary
 
-Milestone 1.1 creates Git, an empty src/ and documentation only.
-Milestone 1.2 and all robot implementation await Adeel's review and readiness.
+Milestone 1.2 was explicitly authorized by Adeel and its integration proof is
+implemented. Consult docs/TESTING.md for verified scope and shutdown limitations.
+Learner review remains pending. Stop before milestone 1.3 until Adeel is ready.

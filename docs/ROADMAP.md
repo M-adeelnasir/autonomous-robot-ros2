@@ -11,7 +11,7 @@ Overall status: **In progress**.
 | Milestone | Deliverable | Engineering status | Learner review |
 |---|---|---|---|
 | 1.1 Foundation | Git, empty workspace, requirements and project records | Tested and validated (repository checks only) | Pending |
-| 1.2 Integration proof | ROS starts Windows Webots and connects a controller | Not started | Not started |
+| 1.2 Integration proof | ROS starts Windows Webots and connects a controller | Tested and validated (connection and bounded cleanup) | Pending |
 | 1.3 Robot model | Checked dimensions, devices, frames and wheel directions | Not started | Not started |
 | 1.4 Warehouse baseline | Simple warehouse and repeatable starting conditions | Not started | Not started |
 | 1.5 Motion validation | Measured translation, rotation, stopping and restart | Not started | Not started |
@@ -21,7 +21,19 @@ Overall status: **In progress**.
 - [x] Repository checks recorded in TESTING.md.
 - [ ] Adeel reviews the structure, scenario and responsibility boundaries.
 - [ ] Adeel completes the data-flow exercise in LEARNING_LOG.md.
-- [ ] Adeel confirms readiness for 1.2.
+- [x] Adeel confirms readiness for 1.2 (explicitly requested on 2026-12-17).
+
+### Milestone 1.2 review gate
+
+- [x] Two packages build; eight tests and configured lint checks pass.
+- [x] Two final live runs show progressing heartbeat and clock with single owners.
+- [x] A stopped fixture fails the bounded check; no active fixture driver remains.
+- [x] Forced upstream-controller cleanup is recorded as a known limitation.
+- [ ] Adeel performs and explains the pause/resume exercise.
+- [ ] Adeel confirms readiness for 1.3.
+
+The earlier 1.1 exercise answers remain unrecorded. Adeel explicitly authorized
+1.2; this is permission to proceed, not evidence of conceptual mastery.
 
 ### Proposed Phase 1 acceptance criteria
 

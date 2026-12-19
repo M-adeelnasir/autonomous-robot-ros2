@@ -48,8 +48,8 @@ and git status --short --branch to inspect the revision and checkout state;
 the handoff records the actual final result without embedding a self-referential
 current commit hash in tracked files.
 
-**Learning review:** pending. Repository checks do not establish Adeel's
-understanding or authorize the next milestone.
+**Learning review at the foundation handoff:** pending. Adeel subsequently
+explicitly authorized 1.2; exercise answers remain unrecorded.
 
 ## Reproduce the basic repository inspection
 
@@ -70,6 +70,77 @@ may reference optional unset environment variables.
 
 ## Not tested
 
-Webots controller connectivity, RViz rendering, robot movement, sensor timing,
-TF correctness, command timeout behaviour, localization, navigation and missions.
-No AutoNav unit or integration tests exist because no runtime component exists.
+RViz rendering, robot movement, sensor timing, TF correctness, motion-command
+timeout behaviour, localization, navigation and missions remain untested.
+The later section records stationary Webots connectivity and lifecycle checks.
+
+## Milestone 1.2 — verified 2026-12-19
+
+[Machine-readable evidence](results/milestone_1_2.json) preserves all six
+live attempts, stopped-fixture rejection and source-file digests. Raw logs remain
+in the ignored local log/milestone_1_2 directory.
+
+| Check | Actual result |
+|---|---|
+| colcon build --symlink-install --packages-up-to autonav_bringup | Two packages built; exit 0 |
+| colcon test --packages-select autonav_simulation | Eight tests passed |
+| colcon test-result --verbose | 8 tests, 0 errors, 0 failures, 0 skipped |
+| Configured flake8 on authored Python | Exit 0 |
+| Installed launch --show-args | Host, port, GUI and mode arguments exposed |
+| Final run 5, GUI disabled | Three heartbeats, 65 clock samples; check exit 0 |
+| Final run 6, GUI enabled | Three heartbeats, 65 clock samples; check exit 0 |
+| Final publisher ownership | One Ros2Supervisor clock; one autonav_bridge_probe heartbeat |
+| Final shutdowns | Launch exited 0; no active fixture driver remained |
+| Stopped-fixture check --timeout 1 | No heartbeat/clock data; expected exit 1 |
+
+The eight tests include seven network configuration cases and a real subprocess
+regression that recreates an upstream wrapper exiting before a signal-resistant
+descendant. The latter verifies that the descendant stops executing.
+
+Both final live runs observed heartbeat stamps 0.032, 1.056 and 2.080 s, and
+step counts 1, 33 and 65. These are sample counts/progress checks, not packet-loss,
+latency or throughput measurements. Domain 183 and port 1235 isolated the final
+checks. Existing Windows Webots on port 1234 was not stopped by the fixture.
+
+### Failures and corrections retained
+
+- The first colcon test run discovered no tests. Declaring pytest in package test
+  metadata corrected discovery; zero collected tests was not treated as success.
+- Live runs 1 and 2 stalled downloading remote assets. The second run's UI
+  showed Downloading assets at 0%. Local unchanged R2025a resources fixed startup.
+- Run 3 passed the connection check, but its driver did not shut down with its
+  wrapper. A closed TCP port alone was insufficient cleanup evidence.
+- Run 4 received progressing data but found two heartbeat publishers, so it
+  correctly failed. Disabling Python signal installation alone was insufficient.
+- The two identified earlier fixture drivers were stopped after checking their
+  executable, configuration path, domain and controller URL. No unrelated
+  process was selected. The managed controller and regression test then fixed
+  containment; runs 5 and 6 confirmed it.
+
+### Known shutdown limitation
+
+The upstream C++ driver still required SIGKILL within its owned process group.
+The manager first forwards SIGINT, then bounds TERM/KILL cleanup. This is logged
+explicitly. Windows Webots reported exit code 1 and the Python supervisor -2 when
+interrupted. The launch manager returned 0 and the owned driver set was empty.
+
+This validates containment and repeatable relaunch, not graceful upstream driver
+disconnection. Graceful disconnection remains open. There is no motion-control
+or physical robot safety claim.
+
+### Reproduce package checks
+
+Run from the root of the Ubuntu workspace:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install --packages-up-to autonav_bringup
+source install/local_setup.bash
+colcon test --packages-select autonav_simulation --event-handlers console_direct+
+colcon test-result --verbose
+python3 -m flake8 src/autonav_simulation/autonav_simulation src/autonav_simulation/test src/autonav_simulation/setup.py src/autonav_bringup/launch
+```
+
+The root .flake8 sets a 99-character line limit, double quotes and Google import
+grouping for the already-installed plugins. Live commands and learner exercises
+are in [the milestone guide](MILESTONE_1_2.md).

@@ -5,58 +5,77 @@ ROS 2 Jazzy, Python and Webots.
 
 ## Current status
 
-Milestone 1.1: repository foundation tested and validated (repository checks only).
-Learner review is pending. No AutoNav ROS packages or robot behaviour exist yet.
+Milestones 1.1 and 1.2 have repository and integration evidence recorded.
+The stationary Pioneer controller connects to Windows Webots from ROS in WSL,
+publishes a progressing heartbeat, and uses the upstream supervisor's /clock.
+Two final live launches passed on 2026-12-19, including a GUI-enabled launch.
 
-The environment audit verified ROS communication in Ubuntu WSL. It did not
-validate AutoNav simulation, localization, navigation or mission execution.
+Shutdown containment is verified, but the upstream controller still requires
+forced process-group cleanup. Graceful disconnection is an open limitation.
+Learner review is pending. Robot motion, sensor integration, localization,
+navigation and mission execution have not been implemented or validated.
 
 ## Agreed first scenario
 
-One Pioneer 3-DX transports a simulated tote between pickup and delivery stations
-in a small warehouse. Pickup and delivery will use logical acknowledgements.
-The proposed initial world is approximately 12 × 8 m with two shelf rows,
+The eventual first mission transports a simulated tote between pickup and
+delivery stations in a small warehouse, using logical handover acknowledgements.
+The proposed warehouse is approximately 12 × 8 m with two shelf rows,
 clear aisles and static obstacles. Exact geometry remains to be reviewed.
 
-The first deliverable is reproducible commanded motion in simulation.
-Autonomous pickup-to-delivery missions are a later deliverable.
+The current 4 × 4 m integration fixture establishes connectivity only.
+Commanded motion and the warehouse belong to later Phase 1 milestones.
 
-## Workspace
+## Workspace and launch
 
 The canonical Git checkout and colcon workspace are
 `/home/adeel/autonav_ws` in the `Ubuntu-24.04` WSL distribution.
 
-Run development commands inside that distribution:
+Run inside an Ubuntu terminal:
 
 ```bash
 cd /home/adeel/autonav_ws
 source /opt/ros/jazzy/setup.bash
-git status --short --branch
-colcon list --base-paths src
+colcon build --symlink-install --packages-up-to autonav_bringup
+source install/local_setup.bash
+ros2 launch autonav_bringup bridge_probe.launch.py
 ```
 
-At milestone 1.1, the package list should be empty. There is nothing to build
-or launch yet. Do not source the earlier RoboNav workspace overlays here.
+In a second Ubuntu terminal:
+
+```bash
+cd /home/adeel/autonav_ws
+source /opt/ros/jazzy/setup.bash
+source install/local_setup.bash
+ros2 run autonav_simulation check_bridge --timeout 30
+```
+
+Stop the launch with Ctrl+C. Read the
+[milestone guide](docs/MILESTONE_1_2.md) for interfaces, network configuration,
+scope, shutdown behaviour and your practical exercise.
+Do not source the earlier RoboNav workspace overlays here.
 
 ## Repository layout
 
-- `src/`: future ROS packages, introduced only when needed.
+- `src/autonav_simulation/`: stationary world, pinned Pioneer assets, probe,
+  controller containment, live checker and focused tests.
+- `src/autonav_bringup/`: launch composition.
 - `docs/`: design, decisions, learning, validation and experiment records.
-- `AGENTS.md`: collaboration and engineering rules for coding assistants.
+- `AGENTS.md`: collaboration and engineering rules.
 
 Build, install, log and local recording directories are ignored by Git.
+No Git remote or remote publication has been configured.
 
 ## Project records
 
 - [Environment audit](docs/ENVIRONMENT.md)
-- [Architecture and interface proposal](docs/ARCHITECTURE.md)
+- [Architecture and interface contracts](docs/ARCHITECTURE.md)
 - [Roadmap and milestone gates](docs/ROADMAP.md)
 - [Engineering decisions](docs/DECISIONS.md)
-- [Learning log and your first exercise](docs/LEARNING_LOG.md)
+- [Learning log and exercises](docs/LEARNING_LOG.md)
 - [Testing and verified results](docs/TESTING.md)
-- [Experiment protocol and planned measurements](docs/EXPERIMENTS.md)
+- [Experiment protocol and observations](docs/EXPERIMENTS.md)
 
 ## Next review
 
-Complete the milestone 1.1 exercise in the learning log and review the current
-structure together before starting milestone 1.2, the ROS–Webots integration proof.
+Complete the milestone 1.2 observations in the learning log. Review the
+integration boundary and known shutdown limitation together before milestone 1.3.

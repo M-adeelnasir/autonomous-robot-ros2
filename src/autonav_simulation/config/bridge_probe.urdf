@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!-- Bridge plugin configuration only; the physical ROS description comes in 1.3. -->
+<robot name="autonav_pioneer">
+  <webots>
+    <plugin type="autonav_simulation.bridge_probe.BridgeProbe">
+      <heartbeat_period_s>1.0</heartbeat_period_s>
+    </plugin>
+    <device reference="so0"><ros><enabled>false</enabled></ros></device>
+    <device reference="so1"><ros><enabled>false</enabled></ros></device>
+    <device reference="so2"><ros><enabled>false</enabled></ros></device>
+    <device reference="so3"><ros><enabled>false</enabled></ros></device>
+    <device reference="so4"><ros><enabled>false</enabled></ros></device>
+    <device reference="so5"><ros><enabled>false</enabled></ros></device>
+    <device reference="so6"><ros><enabled>false</enabled></ros></device>
+    <device reference="so7"><ros><enabled>false</enabled></ros></device>
+    <device reference="so8"><ros><enabled>false</enabled></ros></device>
+    <device reference="so9"><ros><enabled>false</enabled></ros></device>
+    <device reference="so10"><ros><enabled>false</enabled></ros></device>
+    <device reference="so11"><ros><enabled>false</enabled></ros></device>
+    <device reference="so12"><ros><enabled>false</enabled></ros></device>
+    <device reference="so13"><ros><enabled>false</enabled></ros></device>
+    <device reference="so14"><ros><enabled>false</enabled></ros></device>
+    <device reference="so15"><ros><enabled>false</enabled></ros></device>
+  </webots>
+</robot>
