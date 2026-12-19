@@ -100,6 +100,16 @@ graceful disconnect; the verified guarantee is no active owned driver afterward.
 Do not reset a running world in place during this milestone; stop and relaunch
 the full fixture instead. Do not use global process-name kill commands.
 
+## What should appear on screen
+
+The Pioneer should be visible on a grey floor from above. It remains stationary:
+this milestone implements connection diagnostics, not motor commands.
+The launch continues until Ctrl+C; check_bridge exits after collecting evidence.
+
+A successful heartbeat does not validate camera framing. If using a world
+launched before the camera correction, stop the entire launch and start it
+again. Reloading its old temporary world alone will not load changed source.
+
 ## Your practical task and review
 
 1. Launch the fixture and inspect its heartbeat and /clock.

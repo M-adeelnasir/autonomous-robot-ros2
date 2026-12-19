@@ -77,3 +77,11 @@ and why a heartbeat is insufficient evidence of correct robot movement.
 Complete the practical task in MILESTONE_1_2.md and add your observations here.
 Explain why heartbeat stamps differ by 1.024 s with a 32 ms step and a nominal
 1 s publication period. Your answers remain learner-owned.
+
+## Viewpoint troubleshooting — 2026-12-19
+
+Adeel reported a passing bridge check with a blank viewport. The cause was a
+camera position without a matching viewing orientation. A top-down orientation
+fixed the image and was checked independently of ROS topic health.
+Concept introduced: operational telemetry and visual presentation need separate
+validation. Independent implementation/understanding is not yet recorded.

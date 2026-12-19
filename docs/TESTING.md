@@ -144,3 +144,21 @@ python3 -m flake8 src/autonav_simulation/autonav_simulation src/autonav_simulati
 The root .flake8 sets a 99-character line limit, double quotes and Google import
 grouping for the already-installed plugins. Live commands and learner exercises
 are in [the milestone guide](MILESTONE_1_2.md).
+
+## Viewport correction — 2026-12-19
+
+Adeel's checker passed while Webots displayed only the background. The original
+world placed the camera at (0, 0, 4) but omitted a downward orientation.
+That camera mistake was not covered by the original ROS-only health check.
+
+The world now explicitly rotates the viewpoint 90 degrees about +Y and uses a
+60-degree field of view. A separate GUI fixture on port 1236 / ROS domain 184
+visually showed the Pioneer and floor. Its checker passed with three heartbeats,
+52 clock samples and one publisher per topic. The verification launch was then
+stopped with no active driver remaining in its domain; Adeel's running fixture
+was left untouched. [Viewport verification evidence](results/viewport_fix.json)
+
+A running launch uses a temporary world copy. After this source correction,
+stop the launch with Ctrl+C and start it again to load the fixed camera.
+The fixture is intentionally stationary and runs until stopped; the bounded
+checker exits after success. This is still milestone 1.2.
