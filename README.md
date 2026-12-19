@@ -1,81 +1,60 @@
 # AutoNav — Autonomous Warehouse Mobile Robot
 
-A learning-first robotics engineering project by Adeel Nasir, built around
-ROS 2 Jazzy, Python and Webots.
+A learning-first robotics project by Adeel Nasir.
 
-## Current status
+## Current state
 
-Milestones 1.1 and 1.2 have repository and integration evidence recorded.
-The stationary Pioneer controller connects to Windows Webots from ROS in WSL,
-publishes a progressing heartbeat, and uses the upstream supervisor's /clock.
-Two final live launches passed on 2026-12-19, including a GUI-enabled launch.
+The generated ROS integration was intentionally removed at Adeel's request.
+The Pioneer robot model, textures, floor, lighting and corrected camera remain.
+There are currently no AutoNav ROS packages, launch files, bridge plugins,
+heartbeat/checker programs or process-manager programs in the working tree.
 
-Shutdown containment is verified, but the upstream controller still requires
-forced process-group cleanup. Graceful disconnection is an open limitation.
-Learner review is pending. Robot motion, sensor integration, localization,
-navigation and mission execution have not been implemented or validated.
+Adeel will implement the connection himself, following one explained step at a
+time. The assistant provides instructions and review unless explicitly asked
+to perform a particular action.
 
-## Agreed first scenario
+## Retained simulation
 
-The eventual first mission transports a simulated tote between pickup and
-delivery stations in a small warehouse, using logical handover acknowledgements.
-The proposed warehouse is approximately 12 × 8 m with two shelf rows,
-clear aisles and static obstacles. Exact geometry remains to be reviewed.
+Open this file directly in Windows Webots using File > Open World:
 
-The current 4 × 4 m integration fixture establishes connectivity only.
-Commanded motion and the warehouse belong to later Phase 1 milestones.
-
-## Workspace and launch
-
-The canonical Git checkout and colcon workspace are
-`/home/adeel/autonav_ws` in the `Ubuntu-24.04` WSL distribution.
-
-Run inside an Ubuntu terminal:
-
-```bash
-cd /home/adeel/autonav_ws
-source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install --packages-up-to autonav_bringup
-source install/local_setup.bash
-ros2 launch autonav_bringup bridge_probe.launch.py
+```text
+\\wsl.localhost\Ubuntu-24.04\home\adeel\autonav_ws\src\autonav_simulation\worlds\pioneer_base.wbt
 ```
 
-In a second Ubuntu terminal:
+The same source file inside Ubuntu is:
 
-```bash
-cd /home/adeel/autonav_ws
-source /opt/ros/jazzy/setup.bash
-source install/local_setup.bash
-ros2 run autonav_simulation check_bridge --timeout 30
+```text
+/home/adeel/autonav_ws/src/autonav_simulation/worlds/pioneer_base.wbt
 ```
 
-Stop the launch with Ctrl+C. Read the
-[milestone guide](docs/MILESTONE_1_2.md) for interfaces, network configuration,
-scope, shutdown behaviour and your practical exercise.
-Do not source the earlier RoboNav workspace overlays here.
+The Pioneer has controller "<none>", so it does not wait for a ROS connection.
+The robot is expected to remain stationary. Its local models and textures are
+stored beside the worlds directory under protos/pioneer3.
 
-## Repository layout
+The directory name autonav_simulation currently groups simulator assets only;
+it is not a ROS package because its package.xml and packaging code were removed.
+The ROS and Webots system installations remain available for future manual work.
 
-- `src/autonav_simulation/`: stationary world, pinned Pioneer assets, probe,
-  controller containment, live checker and focused tests.
-- `src/autonav_bringup/`: launch composition.
-- `docs/`: design, decisions, learning, validation and experiment records.
-- `AGENTS.md`: collaboration and engineering rules.
+## Learning workflow
 
-Build, install, log and local recording directories are ignored by Git.
-No Git remote or remote publication has been configured.
+1. Explain the objective, concepts, files and expected result.
+2. Give Adeel one small implementation or inspection step.
+3. Adeel performs it and shares the result.
+4. Review the result and explain important details before the next step.
 
-## Project records
+Start by opening the retained world and identifying the Pioneer, floor and camera.
+Do not start ROS integration until Adeel is ready.
 
-- [Environment audit](docs/ENVIRONMENT.md)
-- [Architecture and interface contracts](docs/ARCHITECTURE.md)
-- [Roadmap and milestone gates](docs/ROADMAP.md)
-- [Engineering decisions](docs/DECISIONS.md)
-- [Learning log and exercises](docs/LEARNING_LOG.md)
-- [Testing and verified results](docs/TESTING.md)
-- [Experiment protocol and observations](docs/EXPERIMENTS.md)
+## Records and recovery
 
-## Next review
+- [Current architecture](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Learning log](docs/LEARNING_LOG.md)
+- [Decisions](docs/DECISIONS.md)
+- [Verification](docs/TESTING.md)
+- [Environment](docs/ENVIRONMENT.md)
+- [Experiments](docs/EXPERIMENTS.md)
 
-Complete the milestone 1.2 observations in the learning log. Review the
-integration boundary and known shutdown limitation together before milestone 1.3.
+Earlier generated integration code and test evidence remain recoverable in Git
+history at commits d46b504 and 067a48c. They are not current functionality.
+The original Windows Desktop/AutoNav folder contains routing documentation only.

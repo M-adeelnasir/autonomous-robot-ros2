@@ -37,12 +37,6 @@ Solid {
 }
 Pioneer3dx {
   name "autonav_pioneer"
-  controller "<extern>"
-  window "<none>"
-}
-Robot {
-  name "Ros2Supervisor"
-  controller "<extern>"
-  supervisor TRUE
+  controller "<none>"
   window "<none>"
 }

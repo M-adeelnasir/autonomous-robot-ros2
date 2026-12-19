@@ -1,5 +1,0 @@
-[flake8]
-max-line-length = 99
-inline-quotes = double
-import-order-style = google
-application-import-names = autonav_simulation
