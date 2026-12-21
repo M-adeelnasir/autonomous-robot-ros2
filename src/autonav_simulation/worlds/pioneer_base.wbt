@@ -37,6 +37,6 @@ Solid {
 }
 Pioneer3dx {
   name "autonav_pioneer"
-  controller "<none>"
+  controller "<extern>"
   window "<none>"
 }
