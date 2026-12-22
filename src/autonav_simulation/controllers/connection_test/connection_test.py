@@ -8,8 +8,11 @@ import math
 import time
 
 from geometry_msgs.msg import Twist
-
 from odometry import WheelOdometry
+
+from builtin_interfaces.msg import Time
+from nav_msgs.msg import Odometry
+from rosgraph_msgs.msg import Clock
 
 
 
@@ -91,6 +94,23 @@ publisher = node.create_publisher(
     10,
 )
 
+odom_publisher = node.create_publisher(Odometry, "/odom", 10)
+clock_publisher = node.create_publisher(Clock, "/clock", 10)
+
+last_odom_time_s = None
+
+# Temporary uncertainty assumptions, to be measured later.
+pose_covariance = [0.0] * 36
+twist_covariance = [0.0] * 36
+
+for index, pose_variance, twist_variance in zip(
+    (0, 7, 14, 21, 28, 35),
+    (0.01, 0.01, 1e6, 1e6, 1e6, 0.04),
+    (0.01, 1e6, 1e6, 1e6, 1e6, 0.04),
+):
+    pose_covariance[index] = pose_variance
+    twist_covariance[index] = twist_variance
+
 try:
     for motor in (left_motor, right_motor):
         motor.setPosition(float("inf"))
@@ -133,24 +153,79 @@ try:
         left_angle_rad = left_encoder.getValue()
         right_angle_rad = right_encoder.getValue()
         
-        odometry.update(left_angle_rad, right_angle_rad)
-
         now_s = robot.getTime()
+
+        # Express Webots time as ROS seconds and nanoseconds.
+        stamp_ns = round(now_s * 1_000_000_000)
+        stamp = Time(
+            sec=stamp_ns // 1_000_000_000,
+            nanosec=stamp_ns % 1_000_000_000,
+        )
+        clock_publisher.publish(Clock(clock=stamp))
+
+        if not (
+            math.isfinite(left_angle_rad)
+            and math.isfinite(right_angle_rad)
+        ):
+            continue
+
+        if (
+            last_odom_time_s is not None
+            and now_s <= last_odom_time_s
+        ):
+            raise RuntimeError(
+                "Simulation time reset: restart the controller."
+            )
+
+        wheel_step = odometry.update(
+            left_angle_rad,
+            right_angle_rad,
+        )
+
+        previous_time_s = last_odom_time_s
+        last_odom_time_s = now_s
+
+        # The first reading only establishes the baseline.
+        if wheel_step is None or previous_time_s is None:
+            continue
+
+        elapsed_s = now_s - previous_time_s
+        forward_step_m, turn_step_rad = wheel_step
+
+        linear_velocity = forward_step_m / elapsed_s
+        angular_velocity = turn_step_rad / elapsed_s
+
+        odom_message = Odometry()
+        odom_message.header.stamp = stamp
+        odom_message.header.frame_id = "odom"
+        odom_message.child_frame_id = "base_link"
+
+        odom_message.pose.pose.position.x = odometry.x_m
+        odom_message.pose.pose.position.y = odometry.y_m
+
+        # Represent planar heading as a quaternion.
+        half_heading = odometry.yaw_rad / 2.0
+        odom_message.pose.pose.orientation.z = math.sin(half_heading)
+        odom_message.pose.pose.orientation.w = math.cos(half_heading)
+
+        odom_message.twist.twist.linear.x = linear_velocity
+        odom_message.twist.twist.angular.z = angular_velocity
+
+        odom_message.pose.covariance = pose_covariance
+        odom_message.twist.covariance = twist_covariance
+
+        odom_publisher.publish(odom_message)
 
         if now_s >= next_encoder_report_s:
             print(
                 f"x={odometry.x_m:.3f} m | "
                 f"y={odometry.y_m:.3f} m | "
-                f"Heading={math.degrees(odometry.yaw_rad):.1f} deg",
+                f"Heading={math.degrees(odometry.yaw_rad):.1f} deg | "
+                f"v={linear_velocity:.3f} m/s | "
+                f"w={angular_velocity:.3f} rad/s",
                 flush=True,
             )
             next_encoder_report_s = now_s + 1.0
-            
-
-            
-            
-            
-
 except KeyboardInterrupt:
     pass
 

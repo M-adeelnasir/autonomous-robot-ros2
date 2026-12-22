@@ -36,3 +36,5 @@ class WheelOdometry:
         self.x_m += forward_step_m * math.cos(middle_heading_rad)
         self.y_m += forward_step_m * math.sin(middle_heading_rad)
         self.yaw_rad += turn_step_rad
+        
+        return forward_step_m, turn_step_rad
