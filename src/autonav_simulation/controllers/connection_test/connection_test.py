@@ -9,6 +9,9 @@ import time
 
 from geometry_msgs.msg import Twist
 
+from odometry import WheelOdometry
+
+
 
 robot = Robot()
 time_step_ms = int(robot.getBasicTimeStep())
@@ -35,9 +38,6 @@ right_encoder.enable(time_step_ms)
 
 next_encoder_report_s = robot.getTime() + 1.0
 
-start_left_angle_rad = None
-start_right_angle_rad = None
-
 
 
 print(
@@ -57,6 +57,8 @@ WHEEL_SEPARATION_M = 0.33
 COMMAND_TIMEOUT_S = 0.5
 
 command = {"v": 0.0, "w": 0.0, "received_at": None}
+
+odometry = WheelOdometry(WHEEL_RADIUS_M, WHEEL_SEPARATION_M)
 
 
 def on_cmd_vel(message: Twist) -> None:
@@ -131,39 +133,15 @@ try:
         left_angle_rad = left_encoder.getValue()
         right_angle_rad = right_encoder.getValue()
         
+        odometry.update(left_angle_rad, right_angle_rad)
 
         now_s = robot.getTime()
-        
-        if not (
-            math.isfinite(left_angle_rad)
-            and math.isfinite(right_angle_rad)
-        ):
-            continue
-
-        if start_left_angle_rad is None:
-            start_left_angle_rad = left_angle_rad
-            start_right_angle_rad = right_angle_rad
-
-        left_travel_m = WHEEL_RADIUS_M * (
-            left_angle_rad - start_left_angle_rad
-        )
-
-        right_travel_m = WHEEL_RADIUS_M * (
-            right_angle_rad - start_right_angle_rad
-        )
-        
-        centre_travel_m = (left_travel_m + right_travel_m) / 2.0
-
-        heading_change_rad = (
-            right_travel_m - left_travel_m
-        ) / WHEEL_SEPARATION_M
 
         if now_s >= next_encoder_report_s:
             print(
-                f"L={left_travel_m:.3f} m | "
-                f"R={right_travel_m:.3f} m | "
-                f"Centre={centre_travel_m:.3f} m | "
-                f"Turn={math.degrees(heading_change_rad):.1f} deg",
+                f"x={odometry.x_m:.3f} m | "
+                f"y={odometry.y_m:.3f} m | "
+                f"Heading={math.degrees(odometry.yaw_rad):.1f} deg",
                 flush=True,
             )
             next_encoder_report_s = now_s + 1.0
