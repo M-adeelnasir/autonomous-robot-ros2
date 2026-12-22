@@ -47,3 +47,22 @@ Pioneer3dx {
   controller "<extern>"
   window "<none>"
 }
+
+# A fixed target for checking the front sonar at a known starting distance.
+Solid {
+  translation 1 0 0.25
+  name "sonar_test_obstacle"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.8 0.2 0.1
+        roughness 1
+        metalness 0
+      }
+      geometry DEF SONAR_TEST_BOX Box {
+        size 0.2 0.8 0.5
+      }
+    }
+  ]
+  boundingObject USE SONAR_TEST_BOX
+}

@@ -1,6 +1,8 @@
 # External Webots controller and ROS 2 adapter, started manually from Ubuntu.
 # /cmd_vel drives the wheels; encoders feed /odom and the odom -> base_link TF.
 # /clock shares Webots simulation time with other ROS nodes.
+# Front-left sonar responses are converted to metre readings on a ROS Range topic.
+# After reloading the world, start Webots in Real-time before connecting this script.
 
 from controller import Robot
 from std_msgs.msg import String
@@ -21,6 +23,8 @@ from rosgraph_msgs.msg import Clock
 from geometry_msgs.msg import TransformStamped
 from tf2_ros import TransformBroadcaster
 
+from sensor_msgs.msg import Range
+from tf2_ros import StaticTransformBroadcaster
 
 
 # Attach to the robot selected by WEBOTS_CONTROLLER_URL.
@@ -48,6 +52,10 @@ right_encoder = robot.getDevice("right wheel sensor")
 # Sample every simulation step; terminal printing is throttled separately.
 left_encoder.enable(time_step_ms)
 right_encoder.enable(time_step_ms)
+
+# so3 is the front-left sonar; its beam points about 10 degrees left of forward.
+front_sonar = robot.getDevice("so3")
+front_sonar.enable(time_step_ms)
 
 next_encoder_report_s = robot.getTime() + 1.0
 
@@ -114,6 +122,31 @@ publisher = node.create_publisher(
 odom_publisher = node.create_publisher(Odometry, "/odom", 10)
 clock_publisher = node.create_publisher(Clock, "/clock", 10)
 tf_broadcaster = TransformBroadcaster(node)
+
+sonar_publisher = node.create_publisher(
+    Range,
+    "/autonav/sonar/front_left",
+    10,
+)
+
+# The sensor is bolted to the robot, so this relationship is static.
+static_tf_broadcaster = StaticTransformBroadcaster(node)
+
+sonar_transform = TransformStamped()
+sonar_transform.header.frame_id = "base_link"
+sonar_transform.child_frame_id = "front_left_sonar"
+
+# Model mounting position relative to our ground-level base_link origin [m].
+sonar_transform.transform.translation.x = 0.1642
+sonar_transform.transform.translation.y = 0.0285
+sonar_transform.transform.translation.z = 0.0975 + 0.114
+
+# Define the sensor frame with +X along its beam and +Z upward.
+half_sensor_yaw = math.radians(10.0) / 2.0
+sonar_transform.transform.rotation.z = math.sin(half_sensor_yaw)
+sonar_transform.transform.rotation.w = math.cos(half_sensor_yaw)
+
+static_tf_broadcaster.sendTransform(sonar_transform)
 
 last_odom_time_s = None
 
@@ -188,6 +221,31 @@ try:
             nanosec=stamp_ns % 1_000_000_000,
         )
         clock_publisher.publish(Clock(clock=stamp))
+
+        raw_sonar = front_sonar.getValue()
+
+        # Invert this model's response: 1024 at 0 m, decreasing to 0 at 5 m.
+        if not math.isfinite(raw_sonar):
+            sonar_distance_m = float("nan")
+        elif raw_sonar <= 0.0:
+            sonar_distance_m = float("inf")
+        else:
+            # Noise can exceed the near endpoint; clamp to the lookup-table range.
+            bounded_response = min(raw_sonar, 1024.0)
+            sonar_distance_m = 5.0 * (1.0 - bounded_response / 1024.0)
+
+        sonar_message = Range()
+        sonar_message.header.stamp = stamp
+        sonar_message.header.frame_id = "front_left_sonar"
+        sonar_message.radiation_type = Range.ULTRASOUND
+
+        # This Webots model casts one ray, so we describe a beam with zero width.
+        sonar_message.field_of_view = 0.0
+        sonar_message.min_range = 0.0
+        sonar_message.max_range = 5.0
+        sonar_message.range = sonar_distance_m
+
+        sonar_publisher.publish(sonar_message)
 
         # Preserve the last valid baseline if sensors return invalid samples.
         if not (
