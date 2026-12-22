@@ -14,6 +14,9 @@ from builtin_interfaces.msg import Time
 from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 
+from geometry_msgs.msg import TransformStamped
+from tf2_ros import TransformBroadcaster
+
 
 
 robot = Robot()
@@ -96,6 +99,7 @@ publisher = node.create_publisher(
 
 odom_publisher = node.create_publisher(Odometry, "/odom", 10)
 clock_publisher = node.create_publisher(Clock, "/clock", 10)
+tf_broadcaster = TransformBroadcaster(node)
 
 last_odom_time_s = None
 
@@ -215,6 +219,19 @@ try:
         odom_message.twist.covariance = twist_covariance
 
         odom_publisher.publish(odom_message)
+        
+        transform = TransformStamped()
+
+        transform.header = odom_message.header
+        transform.child_frame_id = odom_message.child_frame_id
+
+        transform.transform.translation.x = odom_message.pose.pose.position.x
+        transform.transform.translation.y = odom_message.pose.pose.position.y
+        transform.transform.translation.z = odom_message.pose.pose.position.z
+
+        transform.transform.rotation = odom_message.pose.pose.orientation
+
+        tf_broadcaster.sendTransform(transform)
 
         if now_s >= next_encoder_report_s:
             print(
