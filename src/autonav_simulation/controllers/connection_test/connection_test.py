@@ -1,3 +1,7 @@
+# External Webots controller and ROS 2 adapter, started manually from Ubuntu.
+# /cmd_vel drives the wheels; encoders feed /odom and the odom -> base_link TF.
+# /clock shares Webots simulation time with other ROS nodes.
+
 from controller import Robot
 from std_msgs.msg import String
 
@@ -19,6 +23,7 @@ from tf2_ros import TransformBroadcaster
 
 
 
+# Attach to the robot selected by WEBOTS_CONTROLLER_URL.
 robot = Robot()
 time_step_ms = int(robot.getBasicTimeStep())
 
@@ -32,6 +37,7 @@ for index in range(robot.getNumberOfDevices()):
     device = robot.getDeviceByIndex(index)
     print(f"{index}: {device.getName()}", flush=True)
 
+# Device names must match the Pioneer PROTO; these calls access existing devices.
 left_motor = robot.getDevice("left wheel")
 right_motor = robot.getDevice("right wheel")
 
@@ -39,6 +45,7 @@ right_motor = robot.getDevice("right wheel")
 left_encoder = robot.getDevice("left wheel sensor")
 right_encoder = robot.getDevice("right wheel sensor")
 
+# Sample every simulation step; terminal printing is throttled separately.
 left_encoder.enable(time_step_ms)
 right_encoder.enable(time_step_ms)
 
@@ -58,10 +65,13 @@ print(
 node = rclpy.create_node("autonav_connection_test")
 
 
+# Pioneer geometry in metres; separation is between the wheel centres.
 WHEEL_RADIUS_M = 0.0975
 WHEEL_SEPARATION_M = 0.33
+# Wall-clock command age limit, independent of simulation speed or pauses.
 COMMAND_TIMEOUT_S = 0.5
 
+# Latest requested body velocity: v [m/s], w [rad/s]; None means no valid command.
 command = {"v": 0.0, "w": 0.0, "received_at": None}
 
 odometry = WheelOdometry(WHEEL_RADIUS_M, WHEEL_SEPARATION_M)
@@ -71,10 +81,12 @@ def on_cmd_vel(message: Twist) -> None:
     v = message.linear.x
     w = message.angular.z
 
+    # Reject NaN/infinity before they can reach the motor commands.
     if not math.isfinite(v) or not math.isfinite(w):
         command.update(v=0.0, w=0.0, received_at=None)
         return
 
+    # Conservative learning limits; monotonic time measures elapsed wall time.
     command.update(
         v=max(-0.15, min(0.15, v)),
         w=max(-0.5, min(0.5, w)),
@@ -82,6 +94,7 @@ def on_cmd_vel(message: Twist) -> None:
     )
 
 
+# Depth 1 keeps the newest queued velocity request to limit command backlog.
 subscription = node.create_subscription(
     Twist,
     "/cmd_vel",
@@ -91,6 +104,7 @@ subscription = node.create_subscription(
 
 
 
+# Robot name is a simple connection diagnostic, separate from motion estimates.
 publisher = node.create_publisher(
     String,
     "/autonav/robot_name",
@@ -107,6 +121,8 @@ last_odom_time_s = None
 pose_covariance = [0.0] * 36
 twist_covariance = [0.0] * 36
 
+# Diagonal variances are ordered x, y, z, roll, pitch, yaw.
+# Large values flag dimensions not estimated by planar wheel odometry.
 for index, pose_variance, twist_variance in zip(
     (0, 7, 14, 21, 28, 35),
     (0.01, 0.01, 1e6, 1e6, 1e6, 0.04),
@@ -116,10 +132,12 @@ for index, pose_variance, twist_variance in zip(
     twist_covariance[index] = twist_variance
 
 try:
+    # Infinite position selects continuous velocity control; start with zero speed.
     for motor in (left_motor, right_motor):
         motor.setPosition(float("inf"))
         motor.setVelocity(0.0)
 
+    # Unused values retained from the earlier timed-motion learning exercise.
     test_speed_rad_s = min(
         1.0,
         left_motor.getMaxVelocity(),
@@ -128,8 +146,10 @@ try:
 
     motion_start_s = robot.getTime()
     while rclpy.ok() and robot.step(time_step_ms) != -1:
+        # Handle a ready ROS callback without blocking the next Webots step.
         rclpy.spin_once(node, timeout_sec=0.0)
 
+        # This timeout is checked only while the simulation stepping loop executes.
         received_at = command["received_at"]
         fresh = (
             received_at is not None
@@ -139,6 +159,7 @@ try:
         v = command["v"] if fresh else 0.0
         w = command["w"] if fresh else 0.0
 
+        # Convert body motion to wheel rates [rad/s]. Positive yaw slows the left wheel.
         left_speed = (
             v - w * WHEEL_SEPARATION_M / 2.0
         ) / WHEEL_RADIUS_M
@@ -153,10 +174,11 @@ try:
         message = String()
         message.data = robot.getName()
         publisher.publish(message)
-        
+
+        # Encoders measure accumulated wheel angles, not the robot's body heading.
         left_angle_rad = left_encoder.getValue()
         right_angle_rad = right_encoder.getValue()
-        
+
         now_s = robot.getTime()
 
         # Express Webots time as ROS seconds and nanoseconds.
@@ -167,12 +189,14 @@ try:
         )
         clock_publisher.publish(Clock(clock=stamp))
 
+        # Preserve the last valid baseline if sensors return invalid samples.
         if not (
             math.isfinite(left_angle_rad)
             and math.isfinite(right_angle_rad)
         ):
             continue
 
+        # A world reset invalidates encoder history; require a fresh controller run.
         if (
             last_odom_time_s is not None
             and now_s <= last_odom_time_s
@@ -193,12 +217,14 @@ try:
         if wheel_step is None or previous_time_s is None:
             continue
 
+        # Estimate velocity from encoder changes and simulated elapsed time.
         elapsed_s = now_s - previous_time_s
         forward_step_m, turn_step_rad = wheel_step
 
         linear_velocity = forward_step_m / elapsed_s
         angular_velocity = turn_step_rad / elapsed_s
 
+        # Pose is in fixed local odom; twist uses the moving robot's base_link axes.
         odom_message = Odometry()
         odom_message.header.stamp = stamp
         odom_message.header.frame_id = "odom"
@@ -219,7 +245,8 @@ try:
         odom_message.twist.covariance = twist_covariance
 
         odom_publisher.publish(odom_message)
-        
+
+        # TF shares the same estimate, frames and timestamp as /odom with ROS tools.
         transform = TransformStamped()
 
         transform.header = odom_message.header
@@ -233,6 +260,7 @@ try:
 
         tf_broadcaster.sendTransform(transform)
 
+        # Limit console output only; odometry and ROS publishing remain per valid step.
         if now_s >= next_encoder_report_s:
             print(
                 f"x={odometry.x_m:.3f} m | "
@@ -247,6 +275,8 @@ except KeyboardInterrupt:
     pass
 
 finally:
+    # Request a stop before disconnecting; the final step applies motor commands.
+    # That step waits if Webots is paused.
     left_motor.setVelocity(0.0)
     right_motor.setVelocity(0.0)
     robot.step(time_step_ms)

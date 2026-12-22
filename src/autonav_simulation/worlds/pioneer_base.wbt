@@ -1,8 +1,11 @@
 #VRML_SIM R2025a utf8
+# Standalone scene read by Windows Webots from the WSL project directory.
+# The Ubuntu controller is started separately and connects to the named robot.
 
 EXTERNPROTO "../protos/pioneer3/Pioneer3dx.proto"
 
 WorldInfo {
+  # Controller stepping and encoder sampling follow this period in milliseconds.
   basicTimeStep 32
 }
 Viewpoint {
@@ -19,6 +22,7 @@ DirectionalLight {
   ambientIntensity 0.5
   castShadows FALSE
 }
+# Lower the slab centre so its top surface is the ground plane at z=0.
 Solid {
   translation 0 0 -0.05
   children [
@@ -33,10 +37,13 @@ Solid {
       }
     }
   ]
+  # Reuse visible floor dimensions for physical collision detection.
   boundingObject USE FLOOR
 }
 Pioneer3dx {
+  # This name must match the robot selector in WEBOTS_CONTROLLER_URL.
   name "autonav_pioneer"
+  # Wait for the manually started external controller instead of launching one here.
   controller "<extern>"
   window "<none>"
 }

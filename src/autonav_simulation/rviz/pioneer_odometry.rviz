@@ -1,3 +1,7 @@
+# RViz display settings for the Pioneer odometry demonstration.
+# Start with use_sim_time:=true so TF uses the Webots /clock time domain.
+# RViz GUI saves may remove YAML comments; review them again before committing.
+
 Panels:
   - Class: rviz_common/Displays
     Help Height: 78
@@ -63,6 +67,7 @@ Visualization Manager:
       Name: TF
       Show Arrows: true
       Show Axes: true
+      # Labels make the fixed odom and moving base_link frames easier to distinguish.
       Show Names: true
       Tree:
         odom:
@@ -73,6 +78,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
+    # Keep the reference fixed while the robot's base_link frame moves.
     Fixed Frame: odom
     Frame Rate: 30
   Name: root

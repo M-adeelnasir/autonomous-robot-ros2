@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- Schematic RViz body: Webots physics and Pioneer geometry live in the PROTO.
+     These dimensions aid visualization; they are not a calibrated Pioneer model. -->
+<robot name="autonav_pioneer_visual">
+
+  <!-- Both shapes follow the existing odom-to-base_link TF as one rigid body. -->
+  <link name="base_link">
+
+    <visual name="body">
+      <!-- Boxes are centred; half-height offset puts the body bottom at z=0. -->
+      <origin xyz="0 0 0.10" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.40 0.30 0.20"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0.1 0.4 0.9 1"/>
+      </material>
+    </visual>
+
+    <!-- +X is forward; the orange marker makes heading changes easy to see. -->
+    <visual name="front_marker">
+      <origin xyz="0.21 0 0.10" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.02 0.18 0.12"/>
+      </geometry>
+      <material name="orange">
+        <color rgba="1 0.5 0 1"/>
+      </material>
+    </visual>
+
+  </link>
+
+</robot>
