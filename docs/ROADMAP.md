@@ -9,7 +9,7 @@ A visual demonstration or one passing case does not establish accuracy or robust
 ## Current position
 
 Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
-work in a small test scene. The warehouse, installable ROS packages and broader
+work in a small test scene from an installed ROS package. The warehouse and broader
 sensor coverage are still pending.
 
 | Capability | Current implementation and evidence |
@@ -25,13 +25,13 @@ sensor coverage are still pending.
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
-| Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; Adeel reported testing it, but no logged stop at 0.50 m has been reviewed |
-| ROS package installation | Not started: autonav_simulation is currently a source/assets directory, not an installed AutoNav ROS package |
+| Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
+| ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; the RViz config still uses an absolute source path to the URDF |
 | Initial warehouse | Not started: scene is a floor with one sensor-test obstacle |
 
 ## Next agreed direction
 
-1. Register/install the necessary ROS package assets and improve reproducible startup.
+1. Remove the absolute URDF path from the RViz setup so the installed package is self-contained.
 2. Build a small warehouse with named pickup and delivery stations.
 3. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
 
@@ -59,6 +59,8 @@ Testing and documentation run throughout development rather than waiting until p
 
 ## Known limitations
 
+- The guard latches on a single sonar sample. With the robot stationary, 144 samples averaged 0.594 m
+  but ranged from 0.465 to 0.712 m, so noise can trigger the stop early.
 - Odometry assumes rolling without slip; trajectory error against simulation ground truth is unmeasured.
 - The sonar model uses one ray angled 10 degrees left; it does not cover the robot footprint.
 - An unavailable sonar holds forward motion. Before latching, reverse and rotation-only commands pass through.

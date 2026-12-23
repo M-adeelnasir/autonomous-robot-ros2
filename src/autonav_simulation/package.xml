@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!-- Package manifest: tells ROS this package's name and what it needs at runtime. -->
+<package format="3">
+  <name>autonav_simulation</name>
+  <version>0.1.0</version>
+  <description>Webots simulation, controller and launch files for AutoNav.</description>
+  <maintainer email="adeelnasirkbw@gmail.com">Adeel</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>tf2_ros_py</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <!-- Provides the Webots "controller" Python module. -->
+  <exec_depend>webots_ros2_driver</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

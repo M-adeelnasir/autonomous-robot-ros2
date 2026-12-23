@@ -20,6 +20,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Obstacle decision logic | Learner implemented ForwardObstacleGuard; invalid readings, threshold and latch checked | Adeel confirmed understanding on 2026-12-23 |
 | Launch files | Learner created demo.launch.py; startup/shutdown reported working | Adeel confirmed understanding on 2026-12-23 |
 | ROS parameters and launch arguments | Learner added stop_distance_m as a launch argument and read-only parameter; reported testing it | Practiced; commit requested by Adeel on 2026-12-23; explanation in own words pending |
+| ROS packaging | Learner added package.xml and CMakeLists.txt from supplied code, built and launched by package name | Adeel confirmed understanding on 2026-12-23 |
 | Mapping, localization and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -33,7 +34,10 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Launch: Adeel reported expected startup/shutdown; ROS loaded the launch file
   and displayed its windows_ip and rviz arguments.
 - Parameter: a launch with stop_distance_m:=0.50 logged "Configured stop distance: 0.50 m".
-  Adeel reported testing it; the reviewed logs contain no latched stop at 0.50 m.
+  A later approach logged "obstacle stop latched"; the stopped robot's odometry read x = 0.160 m,
+  earlier than the roughly 0.24 m expected without sonar noise.
+- Package: colcon build succeeded; installed folders matched source; the named launch ran
+  the installed controller and passed the approach test above.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 
