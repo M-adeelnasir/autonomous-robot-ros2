@@ -8,6 +8,7 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, Shutdown
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -17,6 +18,7 @@ def generate_launch_description():
         simulation_dir / "controllers" / "connection_test" / "connection_test.py"
     )
     rviz_file = simulation_dir / "rviz" / "pioneer_odometry.rviz"
+    urdf_file = simulation_dir / "urdf" / "pioneer_visual.urdf"
 
     windows_ip = LaunchConfiguration("windows_ip")
     stop_distance = LaunchConfiguration("stop_distance_m")
@@ -42,6 +44,21 @@ def generate_launch_description():
         # Restarting would clear the obstacle latch, so require a deliberate restart.
         respawn=False,
         on_exit=[Shutdown(reason="AutoNav controller exited")],
+    )
+
+    # Publish the URDF text on /robot_description so RViz needs no file path.
+    robot_description = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        name="robot_state_publisher",
+        parameters=[{
+            # Keep the XML as plain text rather than letting launch parse it as YAML.
+            "robot_description": ParameterValue(
+                urdf_file.read_text(), value_type=str
+            ),
+            "use_sim_time": True,
+        }],
+        output="screen",
     )
 
     rviz = Node(
@@ -70,5 +87,6 @@ def generate_launch_description():
             description="Open RViz alongside the controller",
         ),
         controller,
+        robot_description,
         rviz,
     ])

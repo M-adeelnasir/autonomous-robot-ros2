@@ -21,6 +21,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Launch files | Learner created demo.launch.py; startup/shutdown reported working | Adeel confirmed understanding on 2026-12-23 |
 | ROS parameters and launch arguments | Learner added stop_distance_m as a launch argument and read-only parameter; reported testing it | Practiced; commit requested by Adeel on 2026-12-23; explanation in own words pending |
 | ROS packaging | Learner added package.xml and CMakeLists.txt from supplied code, built and launched by package name | Adeel confirmed understanding on 2026-12-23 |
+| Robot description and QoS durability | Learner added robot_state_publisher from supplied code; RViz showed RobotModel status OK from /robot_description | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Mapping, localization and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -38,6 +39,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   earlier than the roughly 0.24 m expected without sonar noise.
 - Package: colcon build succeeded; installed folders matched source; the named launch ran
   the installed controller and passed the approach test above.
+- RViz: the front marker draws blue because RViz 14.1.24 uses the first material in a link for
+  every shape. A URDF with a separate marker link is proposed but not applied.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

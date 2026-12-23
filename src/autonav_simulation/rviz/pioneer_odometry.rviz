@@ -82,15 +82,16 @@ Visualization Manager:
     - Alpha: 1
       Class: rviz_default_plugins/RobotModel
       Collision Enabled: false
-      # Visual shape comes from this URDF; placement comes from TF.
-      Description File: /home/adeel/autonav_ws/src/autonav_simulation/urdf/pioneer_visual.urdf
-      Description Source: File
+      # Visual shape arrives on /robot_description; placement comes from TF.
+      Description File: ""
+      Description Source: Topic
       Description Topic:
         Depth: 5
-        Durability Policy: Volatile
+        # Match the publisher so RViz gets the model even if it starts later.
+        Durability Policy: Transient Local
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: ""
+        Value: /robot_description
       Enabled: true
       Links:
         All Links Enabled: true

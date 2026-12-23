@@ -21,19 +21,18 @@ sensor coverage are still pending.
 | Encoder odometry | Pure Python WheelOdometry; baseline, straight travel, turning and changed-direction checks passed |
 | Pose/velocity reporting | /odom received; timestamps use Webots simulation time; covariance values remain uncalibrated assumptions |
 | Coordinate transforms | odom -> base_link received via TF; fixed base_link -> front_left_sonar mounting published |
-| RViz | Saved labelled frames and schematic URDF RobotModel; screenshot showed status OK |
+| RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker draws blue instead of orange |
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
-| ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; the RViz config still uses an absolute source path to the URDF |
+| ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
 | Initial warehouse | Not started: scene is a floor with one sensor-test obstacle |
 
 ## Next agreed direction
 
-1. Remove the absolute URDF path from the RViz setup so the installed package is self-contained.
-2. Build a small warehouse with named pickup and delivery stations.
-3. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
+1. Build a small warehouse with named pickup and delivery stations.
+2. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
