@@ -24,6 +24,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Robot description and QoS durability | Learner added robot_state_publisher from supplied code; RViz showed RobotModel status OK from /robot_description | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Sensor noise and median filtering | Learner added SonarMedianFilter from supplied code and ran an approach test; asked how five samples and the stop interact | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Warehouse world and the world/odom frame difference | Learner added warehouse.wbt from a supplied file and drove the centre aisle | Explained and practiced; commit requested by Adeel on 2026-12-23 |
+| LiDAR scans, beam angles and TF | Learner added the LiDAR, scan conversion and RViz display from supplied code; worked through how robot heading plus beam angle keeps walls still in RViz | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Mapping, localization and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -49,6 +50,9 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Warehouse: with the robot stopped, odometry read x = 4.319 m. The averaged sonar distance to the
   end wall (0.477 m) implies about 4.316 m. This is a consistency check on one straight run,
   not a comparison with simulation ground truth.
+- LiDAR: 25 scans per check compared with the box positions in warehouse.wbt, using the odometry pose.
+  Median beam error was 1.0 cm at the start and 1.7 cm at yaw 37.4 degrees. The start pose could not
+  reveal a mirrored scan because the room is symmetric; at 37.4 degrees mirroring gave 1.43 m.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

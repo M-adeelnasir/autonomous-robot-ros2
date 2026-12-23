@@ -202,4 +202,38 @@ Pioneer3dx {
   # Wait for the manually started external controller instead of launching one here.
   controller "<extern>"
   window "<none>"
+  # LiDAR on the top plate; heights here are measured from the wheel axle.
+  extensionSlot [
+    Lidar {
+      translation 0 0 0.205
+      name "lidar"
+      # One horizontal layer of 360 beams, one per degree.
+      horizontalResolution 360
+      fieldOfView 6.28318530718
+      numberOfLayers 1
+      minRange 0.12
+      maxRange 8
+      # Fraction of maxRange; measured spread was a few millimetres per beam.
+      noise 0.00125
+      children [
+        # The housing sits below the beams so the LiDAR cannot see itself.
+        Transform {
+          translation 0 0 -0.035
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.1 0.1 0.1
+                roughness 0.5
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.05
+                radius 0.04
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

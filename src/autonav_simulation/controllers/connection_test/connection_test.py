@@ -33,6 +33,9 @@ from sonar_filter import SonarMedianFilter
 
 from rcl_interfaces.msg import ParameterDescriptor
 
+from lidar_scan import to_ros_scan
+from sensor_msgs.msg import LaserScan
+
 
 # Attach to the robot selected by WEBOTS_CONTROLLER_URL.
 robot = Robot()
@@ -63,6 +66,15 @@ right_encoder.enable(time_step_ms)
 # so3 is the front-left sonar; its beam points about 10 degrees left of forward.
 front_sonar = robot.getDevice("so3")
 front_sonar.enable(time_step_ms)
+
+# Only warehouse.wbt mounts a LiDAR; the sonar-test world still runs without one.
+lidar = robot.getDevice("lidar")
+if lidar is not None:
+    lidar.enable(time_step_ms)
+
+# Publishing every third 32 ms step gives about 10 scans per simulated second.
+LIDAR_PUBLISH_STEPS = 3
+lidar_step_count = 0
 
 next_encoder_report_s = robot.getTime() + 1.0
 
@@ -165,7 +177,9 @@ filtered_sonar_publisher = node.create_publisher(
     10,
 )
 
-# The sensor is bolted to the robot, so this relationship is static.
+lidar_publisher = node.create_publisher(LaserScan, "/scan", 10)
+
+# The sensors are bolted to the robot, so these relationships are static.
 static_tf_broadcaster = StaticTransformBroadcaster(node)
 
 sonar_transform = TransformStamped()
@@ -182,7 +196,18 @@ half_sensor_yaw = math.radians(10.0) / 2.0
 sonar_transform.transform.rotation.z = math.sin(half_sensor_yaw)
 sonar_transform.transform.rotation.w = math.cos(half_sensor_yaw)
 
-static_tf_broadcaster.sendTransform(sonar_transform)
+lidar_transform = TransformStamped()
+lidar_transform.header.frame_id = "base_link"
+lidar_transform.child_frame_id = "lidar"
+
+# Axle height plus the mounting height set in warehouse.wbt [m]; no rotation.
+lidar_transform.transform.translation.z = 0.0975 + 0.205
+lidar_transform.transform.rotation.w = 1.0
+
+static_transforms = [sonar_transform]
+if lidar is not None:
+    static_transforms.append(lidar_transform)
+static_tf_broadcaster.sendTransform(static_transforms)
 
 last_odom_time_s = None
 
@@ -297,6 +322,24 @@ try:
         # Same beam, frame and timestamp; only the distance differs.
         sonar_message.range = filtered_sonar_m
         filtered_sonar_publisher.publish(sonar_message)
+
+        lidar_step_count += 1
+        if lidar is not None and lidar_step_count % LIDAR_PUBLISH_STEPS == 0:
+            ranges, angle_min, angle_max, angle_increment = to_ros_scan(
+                lidar.getRangeImage(), lidar.getFov()
+            )
+
+            scan_message = LaserScan()
+            scan_message.header.stamp = stamp
+            scan_message.header.frame_id = "lidar"
+            scan_message.angle_min = angle_min
+            scan_message.angle_max = angle_max
+            scan_message.angle_increment = angle_increment
+            scan_message.scan_time = LIDAR_PUBLISH_STEPS * time_step_ms / 1000.0
+            scan_message.range_min = lidar.getMinRange()
+            scan_message.range_max = lidar.getMaxRange()
+            scan_message.ranges = ranges
+            lidar_publisher.publish(scan_message)
 
         # Preserve the last valid baseline if sensors return invalid samples.
         if not (

@@ -9,8 +9,8 @@ A visual demonstration or one passing case does not establish accuracy or robust
 ## Current position
 
 Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
-work in a small test scene from an installed ROS package, and a small warehouse scene exists. Broader
-sensor coverage are still pending.
+work from an installed ROS package, in a sensor-test scene and a small warehouse.
+The warehouse robot also has a LiDAR. An IMU and mapping are still pending.
 
 | Capability | Current implementation and evidence |
 |---|---|
@@ -29,10 +29,12 @@ sensor coverage are still pending.
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
 | ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
 | Initial warehouse | warehouse.wbt: 6 x 5 m room, two shelves, 1.5 m aisle, named pickup and delivery stations; one aisle drive latched at odometry x = 4.319 m; pioneer_base.wbt remains the sensor-test scene |
+| LiDAR | 360 beams published on /scan about 10 times per simulated second, warehouse.wbt only; against the modelled walls and shelves the median beam error was 1.0 cm at the start pose and 1.7 cm after a 37 degree turn; mirroring the turned scan raised it to 1.43 m, so left and right are correct |
 
 ## Next agreed direction
 
-1. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
+1. Build a small occupancy grid from /scan and wheel odometry (agreed on 2026-12-23).
+2. Add and verify an IMU interface before sensor fusion.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -66,4 +68,6 @@ Testing and documentation run throughout development rather than waiting until p
 - An obstacle latch blocks all motion until controller restart; recovery is not implemented.
 - Command timeout and obstacle guard run in the same controller loop; no independent stopping system exists.
 - The URDF is a schematic visual body, not calibrated robot geometry.
-- No warehouse navigation, map, LiDAR, IMU fusion, mission manager or hardware deployment exists yet.
+- The LiDAR does not feed the obstacle guard, which still uses only the sonar.
+- LiDAR beams that graze shelf corners can be metres off, because a tiny angle change decides what they hit.
+- No warehouse navigation, map, IMU fusion, mission manager or hardware deployment exists yet.
