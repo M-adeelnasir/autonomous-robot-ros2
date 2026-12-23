@@ -23,6 +23,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | ROS packaging | Learner added package.xml and CMakeLists.txt from supplied code, built and launched by package name | Adeel confirmed understanding on 2026-12-23 |
 | Robot description and QoS durability | Learner added robot_state_publisher from supplied code; RViz showed RobotModel status OK from /robot_description | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Sensor noise and median filtering | Learner added SonarMedianFilter from supplied code and ran an approach test; asked how five samples and the stop interact | Explained and practiced; commit requested by Adeel on 2026-12-23 |
+| Warehouse world and the world/odom frame difference | Learner added warehouse.wbt from a supplied file and drove the centre aisle | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Mapping, localization and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -45,6 +46,9 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   confirmed by screenshot.
 - Filter: pure-logic checks passed. One filtered approach at 0.50 m latched at odometry x = 0.246 m,
   against 0.160 m in the earlier unfiltered run and 0.243 m expected without noise.
+- Warehouse: with the robot stopped, odometry read x = 4.319 m. The averaged sonar distance to the
+  end wall (0.477 m) implies about 4.316 m. This is a consistency check on one straight run,
+  not a comparison with simulation ground truth.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

@@ -9,7 +9,7 @@ A visual demonstration or one passing case does not establish accuracy or robust
 ## Current position
 
 Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
-work in a small test scene from an installed ROS package. The warehouse and broader
+work in a small test scene from an installed ROS package, and a small warehouse scene exists. Broader
 sensor coverage are still pending.
 
 | Capability | Current implementation and evidence |
@@ -28,12 +28,11 @@ sensor coverage are still pending.
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
 | ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
-| Initial warehouse | Not started: scene is a floor with one sensor-test obstacle |
+| Initial warehouse | warehouse.wbt: 6 x 5 m room, two shelves, 1.5 m aisle, named pickup and delivery stations; one aisle drive latched at odometry x = 4.319 m; pioneer_base.wbt remains the sensor-test scene |
 
 ## Next agreed direction
 
-1. Build a small warehouse with named pickup and delivery stations.
-2. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
+1. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
