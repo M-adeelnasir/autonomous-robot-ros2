@@ -1,27 +1,55 @@
 # Learning log
 
-The earlier generated implementation did not establish Adeel's understanding.
-Adeel asked to reset and implement the connection himself.
+Updated: 2026-12-23. Introduced, practiced and understood are separate states.
+Adeel implements the agreed development steps; the assistant explains, reviews
+and diagnoses. Do not infer independent mastery from generated code or successful output.
 
-| Concept | Introduced in discussion | Independently practiced/implemented |
+## Current evidence
+
+| Concept | Discussion/practice evidence | Review state |
 |---|---|---|
-| Windows program location versus WSL project-file storage | Yes | Not yet recorded |
-| World file versus launch file | Yes | Not yet recorded |
-| External controller and bridge | Yes | Not yet recorded |
-| Heartbeat and simulation clock | Yes | Not yet recorded |
-| Process ownership and cleanup | Yes | Not yet recorded |
+| Files in WSL versus applications on Windows | World opened in Windows Webots; controller run in Ubuntu | Explained and practiced |
+| External controller | Learner configured <extern>, connected the named robot and diagnosed startup order | Explained and practiced |
+| ROS publishers/subscribers | Robot-name diagnostic, /cmd_vel callback and sensor-topic output | Practiced in learner implementation |
+| Differential-drive kinematics | Requested body velocity converted into wheel rates; forward and turning motion reported | Explained and practiced |
+| Encoders and wheel travel | Accumulated angles and radius-times-angle conversion; readings observed while moving/stopped | Explained and practiced |
+| Wheel odometry | Successive wheel deltas accumulated into x, y and yaw; pure-logic checks passed | Explained and practiced; accuracy evaluation pending |
+| Coordinate frames and TF | odom/base_link explanations revisited; tf2_echo and RViz display observed | Reviewed with examples; revisit as needed |
+| Sensor models and mounting | so3 lookup response, metre conversion and fixed sensor offset discussed | Explained; real message inspected |
+| Simulation time | /clock and stamped odometry/range observed; wall-time watchdog distinguished | Explained and practiced |
+| Obstacle decision logic | Learner implemented ForwardObstacleGuard; invalid readings, threshold and latch checked | Adeel confirmed understanding on 2026-12-23 |
+| Launch files | Learner created demo.launch.py; startup/shutdown reported working | Adeel confirmed understanding on 2026-12-23 |
+| ROS parameters | Next planned learning step | Not implemented |
+| Mapping, localization and planning | Future project topics | Not implemented |
 
-## Next learner task
+## Verified checkpoint evidence
 
-Open the retained standalone world in Windows Webots.
-Identify the world file, robot-model reference, Pioneer object, floor and camera.
+- Sonar: Adeel supplied range 0.748378 m against the known target.
+- Assistant stationary connection diagnostic received three finite ranges:
+  0.795757, 0.724453 and 0.799092 m; diagnostic controller was then stopped.
+- Guard: pure-logic checks covered unavailable readings, valid-reading recovery,
+  threshold equality and persistent latching. Adeel reported the log
+  "Motion guard: obstacle stop latched" followed by stopped movement.
+- Launch: Adeel reported expected startup/shutdown; ROS loaded the launch file
+  and displayed its windows_ip and rviz arguments.
+- No measured collision-clearance margin, stopping-distance distribution,
+  odometry RMSE or long-run reliability result has been established.
 
-Before writing any ROS file, explain where Webots runs, where the files are
-stored, and which program reads the world file. Then introduce one small ROS
-connection step. Adeel will create its files and share the output for review.
+## Working method and commit gate
 
-## Working method
+1. Explain the objective, inputs/outputs, relevant concepts and files.
+2. Give a coherent learner implementation task.
+3. Review actual code and test results; state what remains unverified.
+4. Explain important decisions and add concise purpose/intent comments.
+5. Wait for Adeel to confirm understanding before committing.
+6. Record the verified checkpoint and then continue to the next agreed step.
 
-For every step: objective and intuition → small learner implementation →
-testing and explanation. Pause for the learner's result before the next step.
-Do not mark a concept mastered because it was explained or generated.
+A successful test or "move next" alone does not replace the understanding
+confirmation. Adeel explicitly confirmed understanding and requested the
+guard/launch checkpoint commit on 2026-12-23.
+
+## Historical reset
+
+The earlier generated integration was removed at Adeel's request because it did
+not establish understanding. Current evidence above concerns the subsequent
+learner-built code, not that removed implementation.

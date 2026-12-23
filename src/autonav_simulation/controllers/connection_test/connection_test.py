@@ -1,5 +1,6 @@
 # External Webots controller and ROS 2 adapter, started manually from Ubuntu.
 # /cmd_vel drives the wheels; encoders feed /odom and the odom -> base_link TF.
+# A sonar-based guard filters forward requests and latches close-obstacle stops.
 # /clock shares Webots simulation time with other ROS nodes.
 # Front-left sonar responses are converted to metre readings on a ROS Range topic.
 # After reloading the world, start Webots in Real-time before connecting this script.
@@ -25,6 +26,8 @@ from tf2_ros import TransformBroadcaster
 
 from sensor_msgs.msg import Range
 from tf2_ros import StaticTransformBroadcaster
+
+from motion_guard import ForwardObstacleGuard
 
 
 # Attach to the robot selected by WEBOTS_CONTROLLER_URL.
@@ -83,6 +86,9 @@ COMMAND_TIMEOUT_S = 0.5
 command = {"v": 0.0, "w": 0.0, "received_at": None}
 
 odometry = WheelOdometry(WHEEL_RADIUS_M, WHEEL_SEPARATION_M)
+
+motion_guard = ForwardObstacleGuard(stop_distance_m=0.35)
+last_guard_reason = None
 
 
 def on_cmd_vel(message: Twist) -> None:
@@ -182,6 +188,18 @@ try:
         # Handle a ready ROS callback without blocking the next Webots step.
         rclpy.spin_once(node, timeout_sec=0.0)
 
+        raw_sonar = front_sonar.getValue()
+
+        # Invert this model's response: 1024 at 0 m, decreasing to 0 at 5 m.
+        if not math.isfinite(raw_sonar):
+            sonar_distance_m = float("nan")
+        elif raw_sonar <= 0.0:
+            sonar_distance_m = float("inf")
+        else:
+            # Noise can exceed the near endpoint; clamp to the lookup-table range.
+            bounded_response = min(raw_sonar, 1024.0)
+            sonar_distance_m = 5.0 * (1.0 - bounded_response / 1024.0)
+
         # This timeout is checked only while the simulation stepping loop executes.
         received_at = command["received_at"]
         fresh = (
@@ -191,6 +209,14 @@ try:
 
         v = command["v"] if fresh else 0.0
         w = command["w"] if fresh else 0.0
+
+        # Apply the distance policy before converting body velocity to wheel rates.
+        v, w, guard_reason = motion_guard.apply(v, w, sonar_distance_m)
+
+        # Log state changes rather than repeating the same message every step.
+        if guard_reason != last_guard_reason:
+            node.get_logger().info(f"Motion guard: {guard_reason}")
+            last_guard_reason = guard_reason
 
         # Convert body motion to wheel rates [rad/s]. Positive yaw slows the left wheel.
         left_speed = (
@@ -221,18 +247,6 @@ try:
             nanosec=stamp_ns % 1_000_000_000,
         )
         clock_publisher.publish(Clock(clock=stamp))
-
-        raw_sonar = front_sonar.getValue()
-
-        # Invert this model's response: 1024 at 0 m, decreasing to 0 at 5 m.
-        if not math.isfinite(raw_sonar):
-            sonar_distance_m = float("nan")
-        elif raw_sonar <= 0.0:
-            sonar_distance_m = float("inf")
-        else:
-            # Noise can exceed the near endpoint; clamp to the lookup-table range.
-            bounded_response = min(raw_sonar, 1024.0)
-            sonar_distance_m = 5.0 * (1.0 - bounded_response / 1024.0)
 
         sonar_message = Range()
         sonar_message.header.stamp = stamp

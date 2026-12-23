@@ -43,9 +43,10 @@ without instruction. Preserve Git history and use scoped, reviewable changes.
 
 ## Current boundary
 
-Rollback to the retained standalone design was explicitly authorized.
-The next development task is Adeel's manual ROS–Webots integration, taught
-one small explained step at a time. No further implementation is authorized.
+The learner-built prototype now includes motion control, odometry, sonar,
+a latched obstacle guard and source-path ROS launch. Read docs/ROADMAP.md
+and docs/LEARNING_LOG.md for verified status and remaining limitations.
+Development remains instructions-only unless a specific action is delegated.
 
 ## Comment review before commits
 
@@ -56,6 +57,8 @@ do not comment every obvious line. Comment-only edits are authorized for this
 review; behavioral implementation remains instructions-only unless explicitly
 requested. Preserve upstream robot models, assets and user editor settings.
 
-Continue committing completed, reviewed steps. RViz GUI saves may remove YAML
+Commit completed, reviewed steps after Adeel confirms understanding (for
+example, 'understood'). Test success or 'move next' alone does not replace
+that confirmation. Maintain important comments before each authorized commit. RViz GUI saves may remove YAML
 comments: reapply useful comments after the learner saves and before committing.
 Do not claim unsaved GUI settings are included in a commit.

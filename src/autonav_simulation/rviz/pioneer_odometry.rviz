@@ -1,6 +1,6 @@
-# RViz displays the schematic Pioneer body and encoder-derived odometry frames.
-# Start with use_sim_time:=true so TF uses the Webots /clock time domain.
-# GUI saves may remove YAML comments; review them again before committing.
+# Display the schematic robot and the odom -> base_link -> sonar frame chain.
+# Start with use_sim_time:=true; the controller supplies TF and Webots /clock.
+# GUI saves may remove comments; restore useful intent notes before committing.
 
 Panels:
   - Class: rviz_common/Displays
@@ -62,24 +62,27 @@ Visualization Manager:
         All Enabled: true
         base_link:
           Value: true
+        front_left_sonar:
+          Value: true
         odom:
           Value: true
       Marker Scale: 1
       Name: TF
       Show Arrows: true
       Show Axes: true
-      # Label the fixed odom and moving base_link frames.
+      # Labels distinguish the origin, moving robot and fixed sensor mounting.
       Show Names: true
       Tree:
         odom:
           base_link:
-            {}
+            front_left_sonar:
+              {}
       Update Interval: 0
       Value: true
     - Alpha: 1
       Class: rviz_default_plugins/RobotModel
       Collision Enabled: false
-      # Load visual geometry here; the controller supplies its pose through TF.
+      # Visual shape comes from this URDF; placement comes from TF.
       Description File: /home/adeel/autonav_ws/src/autonav_simulation/urdf/pioneer_visual.urdf
       Description Source: File
       Description Topic:
@@ -111,7 +114,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    # Anchor the view to the start while base_link moves with the robot.
+    # Keep the reference fixed as robot and sensor frames move.
     Fixed Frame: odom
     Frame Rate: 30
   Name: root
@@ -155,7 +158,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 3.531080722808838
+      Distance: 1.4107753038406372
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -170,10 +173,10 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.4203972816467285
+      Pitch: 1.0397964715957642
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 4.673583984375
+      Yaw: 4.748584270477295
     Saved: ~
 Window Geometry:
   Displays:

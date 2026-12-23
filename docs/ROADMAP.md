@@ -1,31 +1,69 @@
-# Roadmap
+# AutoNav roadmap
 
-Status vocabulary: Not started, In progress, Implemented, Tested and validated.
-Track learner review separately. Historical removed code is not current capability.
+Updated: 2026-12-23. This records the current learner-built implementation.
+Historical generated integration was removed deliberately and remains in Git history.
 
-## Phase 1
+Implementation evidence and learner understanding are tracked separately.
+A visual demonstration or one passing case does not establish accuracy or robustness.
 
-| Item | Current state | Learning state |
+## Current position
+
+Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
+work in a small test scene. The warehouse, installable ROS packages and broader
+sensor coverage are still pending.
+
+| Capability | Current implementation and evidence |
+|---|---|
+| Canonical workspace and Git | Ubuntu-24.04 WSL: /home/adeel/autonav_ws; existing history preserved |
+| Pioneer scene and Windows/Ubuntu connection | External controller connected; robot name and 32 ms timestep observed |
+| Velocity commands | /cmd_vel drives differential wheel rates; forward and turning behaviour reported by Adeel |
+| Command timeout | Stale commands become zero velocity; evaluated in the stepping loop |
+| Encoder odometry | Pure Python WheelOdometry; baseline, straight travel, turning and changed-direction checks passed |
+| Pose/velocity reporting | /odom received; timestamps use Webots simulation time; covariance values remain uncalibrated assumptions |
+| Coordinate transforms | odom -> base_link received via TF; fixed base_link -> front_left_sonar mounting published |
+| RViz | Saved labelled frames and schematic URDF RobotModel; screenshot showed status OK |
+| Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
+| Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
+| Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
+| ROS package installation | Not started: autonav_simulation is currently a source/assets directory, not an installed AutoNav ROS package |
+| Initial warehouse | Not started: scene is a floor with one sensor-test obstacle |
+
+## Next agreed direction
+
+1. Preserve the reviewed guard/startup checkpoint after the learner's understanding confirmation.
+2. Introduce startup configuration for the obstacle threshold using ROS parameters and launch arguments.
+3. Register/install the necessary ROS package assets and improve reproducible startup.
+4. Build a small warehouse with named pickup and delivery stations.
+5. Add and verify LiDAR and IMU interfaces before mapping and sensor fusion.
+
+Each implementation step remains learner-owned unless explicitly delegated.
+Review important comments before committing. Commit after Adeel confirms understanding.
+
+## Full project direction
+
+| Phase | Scope | State |
 |---|---|---|
-| 1.1 Git and project records | Tested and validated at foundation | Review continues as needed |
-| Retained Pioneer scene | Implemented; standalone GUI opening is the next learner check | Adeel to inspect world/model/camera |
-| 1.2 ROS–Webots connection | Not started in the reset working tree | Adeel will implement it himself |
-| 1.3 Robot model/frames/devices | Not started | Explain before implementation |
-| 1.4 Warehouse world | Not started | Retained scene is a small base, not a warehouse |
-| 1.5 Measured movement | Not started | No motor-control code remains |
+| 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
+| 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
+| 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Not started |
+| 4 | Occupancy grids, SLAM, saved maps and localization | Not started |
+| 5 | Educational planning/tracking and Nav2 goal navigation | Not started |
+| 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Not started |
+| 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Not started |
+| 8 | Monitoring backend, dashboard and mission history | Not started |
+| 9 | Expanded reproducible scenarios, benchmarks and engineering reports | Not started |
+| 10 | Purposeful AI/RL comparisons | Future extension |
+| 11 | Multi-robot coordination | Future extension |
+| 12 | Physical hardware integration and separate hardware validation | Future extension |
 
-The previous generated integration was intentionally removed. It must not be
-marked complete based on old test results. Adeel requested instructions-only
-development, one small explained step at a time.
+Testing and documentation run throughout development rather than waiting until phase 9.
 
-## Immediate next step
+## Known limitations
 
-Adeel opens worlds/pioneer_base.wbt in Windows Webots and confirms that the
-Pioneer and floor are visible. Explain that world file before creating ROS code.
-Then agree on the first small manual integration step and wait for its result.
-
-## Later direction
-
-Sensors/motion → state estimation → mapping/localization → navigation →
-reliability → missions → monitoring → expanded benchmarks.
-RL, fleet coordination and physical deployment remain future extensions.
+- Odometry assumes rolling without slip; trajectory error against simulation ground truth is unmeasured.
+- The sonar model uses one ray angled 10 degrees left; it does not cover the robot footprint.
+- An unavailable sonar holds forward motion. Before latching, reverse and rotation-only commands pass through.
+- An obstacle latch blocks all motion until controller restart; recovery is not implemented.
+- Command timeout and obstacle guard run in the same controller loop; no independent stopping system exists.
+- The URDF is a schematic visual body, not calibrated robot geometry.
+- No warehouse navigation, map, LiDAR, IMU fusion, mission manager or hardware deployment exists yet.
