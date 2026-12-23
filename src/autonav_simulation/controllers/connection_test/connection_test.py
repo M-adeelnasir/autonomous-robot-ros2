@@ -29,6 +29,8 @@ from tf2_ros import StaticTransformBroadcaster
 
 from motion_guard import ForwardObstacleGuard
 
+from sonar_filter import SonarMedianFilter
+
 from rcl_interfaces.msg import ParameterDescriptor
 
 
@@ -108,6 +110,9 @@ motion_guard = ForwardObstacleGuard(
 )
 last_guard_reason = None
 
+# Five samples at 32 ms reject single outliers but add about 64 ms of delay.
+sonar_filter = SonarMedianFilter(window_size=5)
+
 
 def on_cmd_vel(message: Twist) -> None:
     v = message.linear.x
@@ -150,6 +155,13 @@ tf_broadcaster = TransformBroadcaster(node)
 sonar_publisher = node.create_publisher(
     Range,
     "/autonav/sonar/front_left",
+    10,
+)
+
+# Published beside the raw topic so the two can be compared.
+filtered_sonar_publisher = node.create_publisher(
+    Range,
+    "/autonav/sonar/front_left_filtered",
     10,
 )
 
@@ -218,6 +230,9 @@ try:
             bounded_response = min(raw_sonar, 1024.0)
             sonar_distance_m = 5.0 * (1.0 - bounded_response / 1024.0)
 
+        # Update once per simulation step, even when no motion is requested.
+        filtered_sonar_m = sonar_filter.update(sonar_distance_m)
+
         # This timeout is checked only while the simulation stepping loop executes.
         received_at = command["received_at"]
         fresh = (
@@ -229,7 +244,7 @@ try:
         w = command["w"] if fresh else 0.0
 
         # Apply the distance policy before converting body velocity to wheel rates.
-        v, w, guard_reason = motion_guard.apply(v, w, sonar_distance_m)
+        v, w, guard_reason = motion_guard.apply(v, w, filtered_sonar_m)
 
         # Log state changes rather than repeating the same message every step.
         if guard_reason != last_guard_reason:
@@ -278,6 +293,10 @@ try:
         sonar_message.range = sonar_distance_m
 
         sonar_publisher.publish(sonar_message)
+
+        # Same beam, frame and timestamp; only the distance differs.
+        sonar_message.range = filtered_sonar_m
+        filtered_sonar_publisher.publish(sonar_message)
 
         # Preserve the last valid baseline if sensors return invalid samples.
         if not (

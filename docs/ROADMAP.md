@@ -23,6 +23,7 @@ sensor coverage are still pending.
 | Coordinate transforms | odom -> base_link received via TF; fixed base_link -> front_left_sonar mounting published |
 | RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker draws blue instead of orange |
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
+| Sonar filter | Pure Python five-sample median feeds the guard and /autonav/sonar/front_left_filtered; over 245 stationary samples its standard deviation was 0.026 m against 0.046 m raw |
 | Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
@@ -58,8 +59,8 @@ Testing and documentation run throughout development rather than waiting until p
 
 ## Known limitations
 
-- The guard latches on a single sonar sample. With the robot stationary, 144 samples averaged 0.594 m
-  but ranged from 0.465 to 0.712 m, so noise can trigger the stop early.
+- The five-sample sonar median reduces early stops from noise but adds about 64 ms of delay.
+  One filtered approach has been measured; the spread of stopping positions is only simulated.
 - Odometry assumes rolling without slip; trajectory error against simulation ground truth is unmeasured.
 - The sonar model uses one ray angled 10 degrees left; it does not cover the robot footprint.
 - An unavailable sonar holds forward motion. Before latching, reverse and rotation-only commands pass through.
