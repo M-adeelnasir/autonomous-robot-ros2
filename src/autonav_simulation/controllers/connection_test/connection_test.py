@@ -29,6 +29,8 @@ from tf2_ros import StaticTransformBroadcaster
 
 from motion_guard import ForwardObstacleGuard
 
+from rcl_interfaces.msg import ParameterDescriptor
+
 
 # Attach to the robot selected by WEBOTS_CONTROLLER_URL.
 robot = Robot()
@@ -75,6 +77,20 @@ print(
 
 node = rclpy.create_node("autonav_connection_test")
 
+# Read once at startup so the reported parameter and guard use the same value.
+stop_distance_m = node.declare_parameter(
+    "stop_distance_m",
+    0.35,
+    descriptor=ParameterDescriptor(
+        description="Forward sonar obstacle-stop threshold in metres.",
+        read_only=True,
+    ),
+).value
+
+node.get_logger().info(
+    f"Configured stop distance: {stop_distance_m:.2f} m"
+)
+
 
 # Pioneer geometry in metres; separation is between the wheel centres.
 WHEEL_RADIUS_M = 0.0975
@@ -87,7 +103,9 @@ command = {"v": 0.0, "w": 0.0, "received_at": None}
 
 odometry = WheelOdometry(WHEEL_RADIUS_M, WHEEL_SEPARATION_M)
 
-motion_guard = ForwardObstacleGuard(stop_distance_m=0.35)
+motion_guard = ForwardObstacleGuard(
+    stop_distance_m=stop_distance_m
+)
 last_guard_reason = None
 
 

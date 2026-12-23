@@ -19,9 +19,18 @@ def generate_launch_description():
     rviz_file = simulation_dir / "rviz" / "pioneer_odometry.rviz"
 
     windows_ip = LaunchConfiguration("windows_ip")
+    stop_distance = LaunchConfiguration("stop_distance_m")
 
     controller = ExecuteProcess(
-        cmd=["/usr/bin/python3", "-u", str(controller_file)],
+        cmd=[
+            "/usr/bin/python3",
+            "-u",
+            str(controller_file),
+            # Forward the launch setting into the controller's ROS parameter.
+            "--ros-args",
+            "-p",
+            ["stop_distance_m:=", stop_distance],
+        ],
         output="screen",
         additional_env={
             # Locate the Linux controller libraries and select the Windows robot.
@@ -46,6 +55,11 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            "stop_distance_m",
+            default_value="0.35",
+            description="Sonar stop threshold in metres, for example 0.50.",
+        ),
         DeclareLaunchArgument(
             "windows_ip",
             description="Windows host address reachable from Ubuntu",

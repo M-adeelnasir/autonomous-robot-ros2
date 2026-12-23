@@ -19,7 +19,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Simulation time | /clock and stamped odometry/range observed; wall-time watchdog distinguished | Explained and practiced |
 | Obstacle decision logic | Learner implemented ForwardObstacleGuard; invalid readings, threshold and latch checked | Adeel confirmed understanding on 2026-12-23 |
 | Launch files | Learner created demo.launch.py; startup/shutdown reported working | Adeel confirmed understanding on 2026-12-23 |
-| ROS parameters | Next planned learning step | Not implemented |
+| ROS parameters and launch arguments | Learner added stop_distance_m as a launch argument and read-only parameter; reported testing it | Practiced; commit requested by Adeel on 2026-12-23; explanation in own words pending |
 | Mapping, localization and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -32,6 +32,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   "Motion guard: obstacle stop latched" followed by stopped movement.
 - Launch: Adeel reported expected startup/shutdown; ROS loaded the launch file
   and displayed its windows_ip and rviz arguments.
+- Parameter: a launch with stop_distance_m:=0.50 logged "Configured stop distance: 0.50 m".
+  Adeel reported testing it; the reviewed logs contain no latched stop at 0.50 m.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 
