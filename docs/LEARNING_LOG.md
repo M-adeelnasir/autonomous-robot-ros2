@@ -41,7 +41,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Package: colcon build succeeded; installed folders matched source; the named launch ran
   the installed controller and passed the approach test above.
 - RViz: the front marker draws blue because RViz 14.1.24 uses the first material in a link for
-  every shape. A URDF with a separate marker link is proposed but not applied.
+  every shape. A separate marker link with a fixed joint is now applied; its colour is not yet
+  confirmed by screenshot.
 - Filter: pure-logic checks passed. One filtered approach at 0.50 m latched at odometry x = 0.246 m,
   against 0.160 m in the earlier unfiltered run and 0.243 m expected without noise.
 - No measured collision-clearance margin, stopping-distance distribution,

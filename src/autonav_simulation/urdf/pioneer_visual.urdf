@@ -3,9 +3,8 @@
      These dimensions aid visualization; they are not a calibrated Pioneer model. -->
 <robot name="autonav_pioneer_visual">
 
-  <!-- Both shapes follow the existing odom-to-base_link TF as one rigid body. -->
+  <!-- The robot body; the odom-to-base_link TF moves it. -->
   <link name="base_link">
-
     <visual name="body">
       <!-- Boxes are centred; half-height offset puts the body bottom at z=0. -->
       <origin xyz="0 0 0.10" rpy="0 0 0"/>
@@ -16,10 +15,11 @@
         <color rgba="0.1 0.4 0.9 1"/>
       </material>
     </visual>
+  </link>
 
-    <!-- +X is forward; the orange marker makes heading changes easy to see. -->
+  <!-- A separate link because RViz draws every shape in a link with its first colour. -->
+  <link name="front_marker">
     <visual name="front_marker">
-      <origin xyz="0.21 0 0.10" rpy="0 0 0"/>
       <geometry>
         <box size="0.02 0.18 0.12"/>
       </geometry>
@@ -27,7 +27,13 @@
         <color rgba="1 0.5 0 1"/>
       </material>
     </visual>
-
   </link>
+
+  <!-- +X is forward; the marker is fixed to the front face so heading is easy to see. -->
+  <joint name="front_marker_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_marker"/>
+    <origin xyz="0.21 0 0.10" rpy="0 0 0"/>
+  </joint>
 
 </robot>

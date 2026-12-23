@@ -66,7 +66,7 @@ Visualization Manager:
           Value: true
         odom:
           Value: true
-      Marker Scale: 1
+      Marker Scale: 0.3
       Name: TF
       Show Arrows: true
       Show Axes: true
@@ -79,7 +79,7 @@ Visualization Manager:
               {}
       Update Interval: 0
       Value: true
-    - Alpha: 1
+    - Alpha: 0.4
       Class: rviz_default_plugins/RobotModel
       Collision Enabled: false
       # Visual shape arrives on /robot_description; placement comes from TF.
@@ -159,7 +159,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 1.4107753038406372
+      Distance: 3
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1

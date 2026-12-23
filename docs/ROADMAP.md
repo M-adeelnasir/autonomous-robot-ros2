@@ -21,7 +21,7 @@ sensor coverage are still pending.
 | Encoder odometry | Pure Python WheelOdometry; baseline, straight travel, turning and changed-direction checks passed |
 | Pose/velocity reporting | /odom received; timestamps use Webots simulation time; covariance values remain uncalibrated assumptions |
 | Coordinate transforms | odom -> base_link received via TF; fixed base_link -> front_left_sonar mounting published |
-| RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker draws blue instead of orange |
+| RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker has its own fixed-joint link so RViz can draw it orange (colour not yet confirmed by screenshot) |
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Sonar filter | Pure Python five-sample median feeds the guard and /autonav/sonar/front_left_filtered; over 245 stationary samples its standard deviation was 0.026 m against 0.046 m raw |
 | Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
