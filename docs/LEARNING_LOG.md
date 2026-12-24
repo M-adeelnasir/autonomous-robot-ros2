@@ -1,6 +1,6 @@
 # Learning log
 
-Updated: 2026-12-23. Introduced, practiced and understood are separate states.
+Updated: 2026-12-24. Introduced, practiced and understood are separate states.
 Adeel implements the agreed development steps; the assistant explains, reviews
 and diagnoses. Do not infer independent mastery from generated code or successful output.
 
@@ -25,7 +25,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Sensor noise and median filtering | Learner added SonarMedianFilter from supplied code and ran an approach test; asked how five samples and the stop interact | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Warehouse world and the world/odom frame difference | Learner added warehouse.wbt from a supplied file and drove the centre aisle | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | LiDAR scans, beam angles and TF | Learner added the LiDAR, scan conversion and RViz display from supplied code; worked through how robot heading plus beam angle keeps walls still in RViz | Explained and practiced; commit requested by Adeel on 2026-12-23 |
-| Mapping, localization and planning | Future project topics | Not implemented |
+| Occupancy grids and Bresenham's line | Learner added the grid and mapper from supplied code, asked how cells_between works and reported testing the map | Adeel said they understood the grid file and requested the commit on 2026-12-24 |
+| Localization, SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
 
@@ -53,6 +54,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - LiDAR: 25 scans per check compared with the box positions in warehouse.wbt, using the odometry pose.
   Median beam error was 1.0 cm at the start and 1.7 cm at yaw 37.4 degrees. The start pose could not
   reveal a mirrored scan because the room is symmetric; at 37.4 degrees mirroring gave 1.43 m.
+- Mapping: the mapper's log shows scans from the Webots run were added. Adeel reported testing it;
+  no screenshot or numeric comparison of that map is recorded.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

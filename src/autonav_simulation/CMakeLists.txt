@@ -13,5 +13,11 @@ install(
   PATTERN "__pycache__" EXCLUDE
 )
 
+# Programs go here so "ros2 run" can start them; the mapper imports its neighbour file.
+install(
+  PROGRAMS mapping/mapper.py mapping/occupancy_grid.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 # Registers the package with ROS; must be the last line.
 ament_package()
