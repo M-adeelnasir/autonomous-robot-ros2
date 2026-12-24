@@ -35,6 +35,7 @@ from rcl_interfaces.msg import ParameterDescriptor
 
 from lidar_scan import to_ros_scan
 from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import Imu
 
 
 # Attach to the robot selected by WEBOTS_CONTROLLER_URL.
@@ -71,6 +72,11 @@ front_sonar.enable(time_step_ms)
 lidar = robot.getDevice("lidar")
 if lidar is not None:
     lidar.enable(time_step_ms)
+
+# Only warehouse.wbt mounts a gyro.
+gyro = robot.getDevice("gyro")
+if gyro is not None:
+    gyro.enable(time_step_ms)
 
 # Publishing every third 32 ms step gives about 10 scans per simulated second.
 LIDAR_PUBLISH_STEPS = 3
@@ -178,6 +184,8 @@ filtered_sonar_publisher = node.create_publisher(
 )
 
 lidar_publisher = node.create_publisher(LaserScan, "/scan", 10)
+
+imu_publisher = node.create_publisher(Imu, "/imu/data", 10)
 
 # The sensors are bolted to the robot, so these relationships are static.
 static_tf_broadcaster = StaticTransformBroadcaster(node)
@@ -322,6 +330,22 @@ try:
         # Same beam, frame and timestamp; only the distance differs.
         sonar_message.range = filtered_sonar_m
         filtered_sonar_publisher.publish(sonar_message)
+
+        if gyro is not None:
+            imu_message = Imu()
+            imu_message.header.stamp = stamp
+
+            # Its axes match the robot body, which turns at one rate everywhere.
+            imu_message.header.frame_id = "base_link"
+            rate_x, rate_y, rate_z = gyro.getValues()
+            imu_message.angular_velocity.x = rate_x
+            imu_message.angular_velocity.y = rate_y
+            imu_message.angular_velocity.z = rate_z
+
+            # ROS convention: -1 means this IMU does not measure that quantity.
+            imu_message.orientation_covariance[0] = -1.0
+            imu_message.linear_acceleration_covariance[0] = -1.0
+            imu_publisher.publish(imu_message)
 
         lidar_step_count += 1
         if lidar is not None and lidar_step_count % LIDAR_PUBLISH_STEPS == 0:

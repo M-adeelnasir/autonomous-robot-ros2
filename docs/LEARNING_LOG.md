@@ -26,6 +26,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Warehouse world and the world/odom frame difference | Learner added warehouse.wbt from a supplied file and drove the centre aisle | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | LiDAR scans, beam angles and TF | Learner added the LiDAR, scan conversion and RViz display from supplied code; worked through how robot heading plus beam angle keeps walls still in RViz | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Occupancy grids and Bresenham's line | Learner added the grid and mapper from supplied code, asked how cells_between works and reported testing the map | Adeel said they understood the grid file and requested the commit on 2026-12-24 |
+| Gyro bias, integration and wheel slip | Learner added the gyro and heading comparison from supplied code, ran it in Webots, and asked about wheel slip versus noise and what a gyro can measure | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Localization, SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -56,6 +57,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   reveal a mirrored scan because the room is symmetric; at 37.4 degrees mirroring gave 1.43 m.
 - Mapping: the mapper's log shows scans from the Webots run were added. Adeel reported testing it;
   no screenshot or numeric comparison of that map is recorded.
+- Gyro: the run's log measured a bias of 0.0050 rad/s. After the turn the wheels read 305.26 degrees and
+  the corrected gyro 304.46. About 18 minutes after calibration the raw gyro read 605.65 degrees.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

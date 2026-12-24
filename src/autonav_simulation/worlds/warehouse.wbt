@@ -235,5 +235,15 @@ Pioneer3dx {
         }
       ]
     }
+    # Measures turning speed about each axis; it moves with the robot body.
+    Gyro {
+      name "gyro"
+      # Rows are true rate, reported rate, noise as a fraction of the reading.
+      # The reading is always 0.005 rad/s too high: a deliberate, realistic bias.
+      lookupTable [
+        -10 -9.995 0.02
+        10 10.005 0.02
+      ]
+    }
   ]
 }
