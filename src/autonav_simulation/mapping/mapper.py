@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # Listens to /scan and TF, and publishes the growing map on /map once per second.
+# The /autonav/save_map service writes the current map to a file.
 # It never commands the robot, so it can be stopped and restarted at any time.
-# The map trusts wheel odometry completely; any odometry drift will bend the map.
+# The map trusts the odom -> base_link pose completely; any drift will bend the map.
 
 import math
 from collections import deque
+from pathlib import Path
 
 import rclpy
 from nav_msgs.msg import OccupancyGrid
@@ -13,8 +15,10 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
+from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener
 
+from map_file import save_map
 from occupancy_grid import OccupancyGridMap
 
 # The fixed frame the map is drawn in.
@@ -46,6 +50,13 @@ class Mapper(Node):
         # Transient Local gives the latest map to displays that join late.
         map_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.map_publisher = self.create_publisher(OccupancyGrid, "/map", map_qos)
+
+        # File name without an ending; saving again replaces the older map.
+        default_path = Path.home() / "autonav_ws" / "maps" / "warehouse"
+        self.map_path = Path(
+            self.declare_parameter("map_path", str(default_path)).value
+        ).expanduser()
+        self.create_service(Trigger, "/autonav/save_map", self.on_save_map)
 
         self.create_timer(0.1, self.add_waiting_scans)
         self.create_timer(1.0, self.publish_map)
@@ -99,6 +110,34 @@ class Mapper(Node):
         message.info.origin.orientation.w = 1.0
         message.data = self.grid.to_ros_data()
         self.map_publisher.publish(message)
+
+    def on_save_map(
+        self, request: Trigger.Request, response: Trigger.Response
+    ) -> Trigger.Response:
+        if self.scans_added == 0:
+            response.success = False
+            response.message = "There is no map yet; no scan has been added."
+            return response
+
+        try:
+            save_map(
+                self.map_path,
+                self.grid.to_ros_data(),
+                SIZE_CELLS,
+                SIZE_CELLS,
+                RESOLUTION_M,
+                ORIGIN_X_M,
+                ORIGIN_Y_M,
+            )
+        except OSError as error:
+            response.success = False
+            response.message = f"Could not save the map: {error}"
+        else:
+            response.success = True
+            response.message = f"Saved {self.map_path}.pgm and .yaml"
+
+        self.get_logger().info(response.message)
+        return response
 
 
 def main() -> None:

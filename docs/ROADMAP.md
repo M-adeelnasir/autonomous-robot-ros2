@@ -35,10 +35,12 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Gyro | Turning rate published on /imu/data with a deliberate 0.005 rad/s bias, warehouse.wbt only; heading_compare.py measures the bias at rest and prints wheel and gyro headings; in one Webots run they read 305.26 and 304.46 degrees after a turn, while the uncorrected gyro drifted to 605.65; the fusion row below gives the check against the true heading |
 | Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
 | Fused pose in TF | fusion:=true lets fused_odometry.py publish odom -> base_link instead of the controller; after one 2.36 m drive and almost two turns a LiDAR fit put the heading error under 0.02 degrees (wheels only 1.22) and the position error near 1 cm; 806 of 811 occupied map cells were within 5 cm of a modelled wall or shelf |
+| Saved map | The /autonav/save_map service writes maps/warehouse.pgm and .yaml in the ROS map format; in the first Webots save all 412 occupied pixels were within 5 cm of a modelled wall or shelf, but the robot had not moved, so 62 percent of the free floor was known |
 
 ## Next agreed direction
 
-1. Save the map to a file, so localization and planning can use it later.
+1. Drive back through the aisle and save a full map.
+2. Find the robot's position on the saved map with the LiDAR (localization).
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -77,7 +79,7 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
-- The map is kept only in memory; it cannot be saved or loaded yet.
+- Nothing loads a saved map yet.
 - The simulated gyro bias is constant; a real one changes slowly with time and temperature.
 - Fusion is off by default and needs warehouse.wbt, because the sensor-test world has no gyro.
 - Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.

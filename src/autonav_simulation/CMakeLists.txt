@@ -16,6 +16,7 @@ install(
 # Programs go here so "ros2 run" can start them; the mapper imports its neighbour file.
 install(
   PROGRAMS mapping/mapper.py mapping/occupancy_grid.py
+           mapping/map_file.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py
   DESTINATION lib/${PROJECT_NAME}

@@ -29,6 +29,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Gyro bias, integration and wheel slip | Learner added the gyro and heading comparison from supplied code, ran it in Webots, and asked about wheel slip versus noise and what a gyro can measure | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Heading fusion and slip detection | Learner added the fusion from supplied code, ran a turn, a push and a wall test in Webots, and fixed the wheel-angle display | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | TF ownership | Learner moved the odom -> base_link transform to the fusion node from supplied code and mapped the warehouse with it | Explained and practiced; commit requested by Adeel on 2026-12-24 |
+| Map files and ROS services | Learner added map saving from supplied code, met the missing-build mistake and saved a first map | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Localization, SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -69,6 +70,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Fused mapping: after a 2.36 m drive and almost two turns, the LiDAR fit gave -116.19 degrees; fused read
   -116.19 and the wheels -114.97. Of 811 occupied cells, 806 were within 5 cm of a modelled wall or shelf
   and 5 were stray single hits outside the room. This is one run with a constant simulated gyro bias.
+- Saved map: the first file covers what one robot position can see. Its occupied pixels all match the
+  modelled room; the back wall and both shelf outer sides are incomplete.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 
