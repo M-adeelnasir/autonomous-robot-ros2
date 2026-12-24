@@ -11,7 +11,7 @@ A visual demonstration or one passing case does not establish accuracy or robust
 Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
 work from an installed ROS package, in a sensor-test scene and a small warehouse.
 The warehouse robot also has a LiDAR and a first occupancy-grid mapper,
-and a gyro. An accelerometer and sensor fusion are still pending.
+a gyro and a fused wheel/gyro heading. The fused heading does not drive TF or the mapper yet.
 
 | Capability | Current implementation and evidence |
 |---|---|
@@ -32,11 +32,12 @@ and a gyro. An accelerometer and sensor fusion are still pending.
 | Initial warehouse | warehouse.wbt: 6 x 5 m room, two shelves, 1.5 m aisle, named pickup and delivery stations; one aisle drive latched at odometry x = 4.319 m; pioneer_base.wbt remains the sensor-test scene |
 | LiDAR | 360 beams published on /scan about 10 times per simulated second, warehouse.wbt only; against the modelled walls and shelves the median beam error was 1.0 cm at the start pose and 1.7 cm after a 37 degree turn; mirroring the turned scan raised it to 1.43 m, so left and right are correct |
 | Occupancy grid | Pure Python log-odds grid and mapper.py build /map from /scan and TF; pure-logic checks passed; with a simulated robot and perfect odometry, 95% of occupied cells were within 2.5 cm of a modelled wall or shelf; Adeel reported testing it in Webots, but that map has not been compared with the room |
-| Gyro | Turning rate published on /imu/data with a deliberate 0.005 rad/s bias, warehouse.wbt only; heading_compare.py measures the bias at rest and prints wheel and gyro headings; in one Webots run they read 305.26 and 304.46 degrees after a turn, while the uncorrected gyro drifted to 605.65; neither is checked against the true heading yet |
+| Gyro | Turning rate published on /imu/data with a deliberate 0.005 rad/s bias, warehouse.wbt only; heading_compare.py measures the bias at rest and prints wheel and gyro headings; in one Webots run they read 305.26 and 304.46 degrees after a turn, while the uncorrected gyro drifted to 605.65; the fusion row below gives the check against the true heading |
+| Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
 
 ## Next agreed direction
 
-1. Combine the wheel and gyro headings, then check them against the LiDAR and known walls.
+1. Let the fused pose publish odom -> base_link, so RViz and the mapper use it.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -47,7 +48,7 @@ Review important comments before committing. Commit after Adeel confirms underst
 |---|---|---|
 | 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
-| 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Gyro heading only |
+| 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Educational heading fusion only |
 | 4 | Occupancy grids, SLAM, saved maps and localization | First occupancy grid only |
 | 5 | Educational planning/tracking and Nav2 goal navigation | Not started |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Not started |
@@ -76,5 +77,8 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
 - The map is kept only in memory; it cannot be saved or loaded yet.
 - The simulated gyro bias is constant; a real one changes slowly with time and temperature.
-- The gyro heading is only printed; odometry, TF and the mapper still use the wheels alone.
-- No warehouse navigation, IMU fusion, mission manager or hardware deployment exists yet.
+- The fused pose is published on /odom_fused only; TF and the mapper still use the wheels alone.
+- Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.
+- The fused heading is valid only while the robot is level; nothing detects tilt or a fall.
+- The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.
+- No warehouse navigation, mission manager or hardware deployment exists yet.

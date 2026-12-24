@@ -27,6 +27,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | LiDAR scans, beam angles and TF | Learner added the LiDAR, scan conversion and RViz display from supplied code; worked through how robot heading plus beam angle keeps walls still in RViz | Explained and practiced; commit requested by Adeel on 2026-12-23 |
 | Occupancy grids and Bresenham's line | Learner added the grid and mapper from supplied code, asked how cells_between works and reported testing the map | Adeel said they understood the grid file and requested the commit on 2026-12-24 |
 | Gyro bias, integration and wheel slip | Learner added the gyro and heading comparison from supplied code, ran it in Webots, and asked about wheel slip versus noise and what a gyro can measure | Explained and practiced; commit requested by Adeel on 2026-12-24 |
+| Heading fusion and slip detection | Learner added the fusion from supplied code, ran a turn, a push and a wall test in Webots, and fixed the wheel-angle display | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Localization, SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -59,6 +60,11 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   no screenshot or numeric comparison of that map is recorded.
 - Gyro: the run's log measured a bias of 0.0050 rad/s. After the turn the wheels read 305.26 degrees and
   the corrected gyro 304.46. About 18 minutes after calibration the raw gyro read 605.65 degrees.
+- Fusion: after one 536 degree turn a LiDAR fit gave a true heading of 175.63 degrees; fused read 175.60
+  and the wheels 176.82. The gyro bias in the simulator is constant, so a real robot would do worse.
+- Slip: a mouse push made fused_odometry.py report slip steps and ignore the wheels, but it also tipped
+  the robot over, so the fused angle after it is not a true heading. Reversing into a wall made the robot
+  climb it; the wheels then placed the robot beyond the wall. No level slip run has been measured.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

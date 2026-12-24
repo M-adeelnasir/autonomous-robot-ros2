@@ -142,6 +142,32 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /map
       Value: true
+    # Orange arrow: the pose from wheels and gyro together.
+    - Angle Tolerance: 0.02
+      Class: rviz_default_plugins/Odometry
+      Covariance:
+        Value: false
+      Enabled: true
+      Keep: 1
+      Name: FusedOdometry
+      Position Tolerance: 0.02
+      Shape:
+        Alpha: 1
+        Axes Length: 1
+        Axes Radius: 0.1
+        Color: 255; 150; 0
+        Head Length: 0.12
+        Head Radius: 0.06
+        Shaft Length: 0.5
+        Shaft Radius: 0.025
+        Value: Arrow
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /odom_fused
+      Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
