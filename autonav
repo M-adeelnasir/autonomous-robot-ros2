@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Short commands for everyday AutoNav work. Run "./autonav help" to list them.
+# docs/COMMANDS.md explains when to use each one.
+
+# Works from any folder, because every path starts from this file's own location.
+WORKSPACE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+PACKAGE="autonav_simulation"
+INSTALLED="$WORKSPACE/install/$PACKAGE"
+
+show_help() {
+  cat <<'HELP'
+Usage: ./autonav <command>
+
+  build               After changing code: copy it to where ROS runs it from
+  robot               Terminal 1: start the robot, sensor fusion and RViz
+  mapper              Terminal 2: start building a map
+  forward [seconds]   Terminal 3: drive forward   (default 10)
+  back [seconds]      Terminal 3: drive backward  (default 5; it cannot see behind)
+  turn [seconds]      Terminal 3: turn left       (default 10)
+  save-map            Terminal 3: save the map to the maps folder
+  status              Show which programs are running
+  help                Show this list
+
+Press Ctrl+C in a terminal to stop what is running there.
+HELP
+}
+
+fail() {
+  echo "autonav: $1" >&2
+  exit 1
+}
+
+load_ros() {
+  source /opt/ros/jazzy/setup.bash
+}
+
+load_workspace() {
+  [ -f "$INSTALLED/share/$PACKAGE/package.xml" ] ||
+    fail "nothing is built yet. Run: ./autonav build"
+
+  load_ros
+  source "$WORKSPACE/install/setup.bash"
+
+  # ROS runs the built copies, so edits in src have no effect until the next build.
+  local changed
+  changed="$(find "$WORKSPACE/src/$PACKAGE" -type f -not -path '*/__pycache__/*' \
+    -newer "$WORKSPACE/log/latest_build/events.log" -print -quit 2>/dev/null)"
+  if [ -n "$changed" ]; then
+    echo "autonav: WARNING: files changed after the last build. Run: ./autonav build" >&2
+  fi
+}
+
+is_running() {
+  pgrep -f "$INSTALLED/.*$1" > /dev/null
+}
+
+start_robot() {
+  # Webots accepts only one controller for the robot.
+  is_running robot_controller.py &&
+    fail "the robot is already running. Press Ctrl+C in its terminal first."
+  load_workspace
+
+  # Webots runs on Windows, which Ubuntu reaches through its default route.
+  local windows_ip
+  windows_ip="$(ip route show default | awk '{print $3; exit}')"
+  exec ros2 launch "$PACKAGE" demo.launch.py fusion:=true windows_ip:="$windows_ip" "$@"
+}
+
+start_mapper() {
+  # Two mappers would both publish /map and answer the save command.
+  is_running mapper.py &&
+    fail "a mapper is already running. Press Ctrl+C in its terminal first."
+  load_workspace
+  exec ros2 run "$PACKAGE" mapper.py --ros-args -p use_sim_time:=true "$@"
+}
+
+drive() {
+  # Arguments: seconds, forward speed [m/s], turning speed [rad/s].
+  [[ "$1" =~ ^[0-9]+$ ]] || fail "seconds must be a whole number, for example 10."
+  is_running robot_controller.py || fail "start the robot first: ./autonav robot"
+  load_ros
+
+  echo "Driving for $1 seconds. Press Ctrl+C to stop early."
+  timeout --signal=INT "${1}s" ros2 topic pub --rate 10 \
+    /cmd_vel geometry_msgs/msg/Twist \
+    "{linear: {x: $2}, angular: {z: $3}}" > /dev/null
+  echo "Finished."
+}
+
+save_map() {
+  is_running mapper.py || fail "start the mapper first: ./autonav mapper"
+  load_ros
+  ros2 service call /autonav/save_map std_srvs/srv/Trigger
+}
+
+show_status() {
+  local program
+  for program in robot_controller.py fused_odometry.py mapper.py; do
+    if is_running "$program"; then
+      echo "running      $program"
+    else
+      echo "not running  $program"
+    fi
+  done
+}
+
+command="${1:-help}"
+[ $# -gt 0 ] && shift
+
+case "$command" in
+  build)
+    load_ros
+    cd "$WORKSPACE" && colcon build --packages-select "$PACKAGE"
+    ;;
+  robot) start_robot "$@" ;;
+  mapper) start_mapper "$@" ;;
+  forward) drive "${1:-10}" 0.15 0.0 ;;
+  back) drive "${1:-5}" -0.15 0.0 ;;
+  turn) drive "${1:-10}" 0.0 0.3 ;;
+  save-map) save_map ;;
+  status) show_status ;;
+  help | -h | --help) show_help ;;
+  *)
+    show_help >&2
+    fail "unknown command: $command"
+    ;;
+esac

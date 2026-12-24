@@ -1,10 +1,27 @@
-# Median filter for one sonar beam, independent of ROS and simulator APIs.
-# Call update() exactly once per sensor sample; distances are in metres.
+# Turn sonar responses into metres and smooth them, independent of ROS and Webots.
 
-from collections import deque
 import math
+from collections import deque
+
+# The Webots sonar answers 1024 at 0 m, falling evenly to 0 at 5 m.
+MAX_RESPONSE = 1024.0
+MAX_RANGE_M = 5.0
 
 
+def response_to_metres(response: float) -> float:
+    if not math.isfinite(response):
+        return float("nan")
+
+    # No echo: nothing within range.
+    if response <= 0.0:
+        return float("inf")
+
+    # Noise can push a very close response above the maximum.
+    bounded = min(response, MAX_RESPONSE)
+    return MAX_RANGE_M * (1.0 - bounded / MAX_RESPONSE)
+
+
+# Median filter for one sonar beam; call update() exactly once per reading.
 class SonarMedianFilter:
     def __init__(self, window_size: int = 5):
         # An odd size has a true middle value, so no averaging is needed.

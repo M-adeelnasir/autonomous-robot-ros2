@@ -2,6 +2,18 @@
 # Angles are radians in the lidar frame: 0 is forward (+X), positive is left.
 
 import math
+from dataclasses import dataclass
+
+
+@dataclass
+class LidarScan:
+    # One full turn of distances [m], ordered from angle_min to angle_max.
+    ranges: list[float]
+    angle_min_rad: float
+    angle_max_rad: float
+    angle_increment_rad: float
+    range_min_m: float
+    range_max_m: float
 
 
 def to_ros_scan(

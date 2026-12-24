@@ -1,0 +1,106 @@
+# Commands: what to run, and when
+
+Run everything from the workspace folder:
+
+```bash
+cd ~/autonav_ws
+```
+
+`./autonav help` shows a short list. The script loads ROS for you, so you don't
+need to type any `source` commands.
+
+## Build a map from start to finish
+
+**Before you start, in Webots:** open `warehouse.wbt`, reload the world, and press
+**Real-time**. If Webots is paused, nothing moves and no data arrives.
+
+```bash
+# Only after changing code: copy it to where ROS runs it from.
+./autonav build
+```
+
+```bash
+# Terminal 1: start the robot, sensor fusion and RViz. Leave it running.
+# Wait for "You can drive now." before you drive.
+./autonav robot
+```
+
+```bash
+# Terminal 2: start building a map. Leave it running.
+# Start it before you drive, or it misses the first part of the room.
+./autonav mapper
+```
+
+```bash
+# Terminal 3: drive through the aisle for 32 seconds.
+./autonav forward 32
+
+# Then save the map. You should see success=True.
+# This replaces the older map in the maps folder.
+./autonav save-map
+```
+
+When you finish, press **Ctrl+C** in terminals 1 and 2.
+
+## Which command do I need?
+
+| I want to... | Command |
+|---|---|
+| Use code I just changed | `./autonav build`, then restart that program |
+| Start the robot | `./autonav robot` |
+| Start a map | `./autonav mapper` |
+| Drive forward for 10 seconds | `./autonav forward 10` |
+| Drive backward for 5 seconds | `./autonav back 5` |
+| Turn left for 10 seconds | `./autonav turn 10` |
+| Save the map | `./autonav save-map` |
+| See what is running | `./autonav status` |
+
+**Be careful with `back`:** the robot has no safety stop behind it and can climb
+a wall. Keep it short.
+
+## When to restart what
+
+| What happened | What to do |
+|---|---|
+| You changed code | Build, then restart the program you changed |
+| You reloaded the Webots world | Restart the robot **and** the mapper |
+| You restarted the robot | Reload the world first, then restart the mapper too |
+| The robot says "obstacle stop latched" | Reload the world, then restart both |
+
+## If something goes wrong
+
+| Problem | Likely cause |
+|---|---|
+| Nothing moves and RViz is empty | Webots is paused: press Real-time |
+| "waiting for service to become available" | The mapper isn't running, or is an old version: build and restart it |
+| "files changed after the last build" | Run `./autonav build` and restart |
+| "already running" | An old program is still open: press Ctrl+C in its terminal |
+
+## The full commands behind the short ones
+
+These do the same thing without the script. Each new terminal needs this first:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ~/autonav_ws/install/setup.bash
+```
+
+```bash
+# build (run it in ~/autonav_ws)
+colcon build --packages-select autonav_simulation
+
+# robot
+ros2 launch autonav_simulation demo.launch.py fusion:=true \
+  windows_ip:=$(ip route show default | awk '{print $3}')
+
+# mapper
+ros2 run autonav_simulation mapper.py --ros-args -p use_sim_time:=true
+
+# forward 32
+timeout --signal=INT 32s ros2 topic pub --rate 10 \
+  /cmd_vel geometry_msgs/msg/Twist \
+  "{linear: {x: 0.15}, angular: {z: 0.0}}"
+
+# save-map
+ros2 service call /autonav/save_map std_srvs/srv/Trigger
+```

@@ -36,6 +36,8 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
 | Fused pose in TF | fusion:=true lets fused_odometry.py publish odom -> base_link instead of the controller; after one 2.36 m drive and almost two turns a LiDAR fit put the heading error under 0.02 degrees (wheels only 1.22) and the position error near 1 cm; 806 of 811 occupied map cells were within 5 cm of a modelled wall or shelf |
 | Saved map | The /autonav/save_map service writes maps/warehouse.pgm and .yaml in the ROS map format; in the first Webots save all 412 occupied pixels were within 5 cm of a modelled wall or shelf, but the robot had not moved, so 62 percent of the free floor was known |
+| Controller structure | The single controller script is split into robot_controller.py and small modules for hardware, ROS, commands, kinematics and sonar; in four fake-robot scenarios every message and motor command matched the old script; not yet run in Webots |
+| Run commands | The autonav script starts, drives and saves the map with short commands; tested with a fake robot, except back; docs/COMMANDS.md explains when to use each |
 
 ## Next agreed direction
 

@@ -15,7 +15,7 @@ def generate_launch_description():
     # Resolve files relative to this launch file rather than the terminal directory.
     simulation_dir = Path(__file__).resolve().parents[1]
     controller_file = (
-        simulation_dir / "controllers" / "connection_test" / "connection_test.py"
+        simulation_dir / "controllers" / "robot_controller" / "robot_controller.py"
     )
     rviz_file = simulation_dir / "rviz" / "pioneer_odometry.rviz"
     urdf_file = simulation_dir / "urdf" / "pioneer_visual.urdf"

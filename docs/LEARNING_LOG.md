@@ -72,6 +72,9 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
   and 5 were stray single hits outside the room. This is one run with a constant simulated gyro bias.
 - Saved map: the first file covers what one robot position can see. Its occupied pixels all match the
   modelled room; the back wall and both shelf outer sides are incomplete.
+- Controller split: Adeel asked the assistant to split the controller into modules and to add the autonav
+  commands. Old and new code gave identical messages and motor commands in four fake-robot scenarios.
+  The new controller has not yet been run in Webots.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 
