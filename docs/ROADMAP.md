@@ -11,7 +11,7 @@ A visual demonstration or one passing case does not establish accuracy or robust
 Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
 work from an installed ROS package, in a sensor-test scene and a small warehouse.
 The warehouse robot also has a LiDAR and a first occupancy-grid mapper,
-a gyro and a fused wheel/gyro heading. The fused heading does not drive TF or the mapper yet.
+a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF for RViz and the mapper.
 
 | Capability | Current implementation and evidence |
 |---|---|
@@ -31,13 +31,14 @@ a gyro and a fused wheel/gyro heading. The fused heading does not drive TF or th
 | ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
 | Initial warehouse | warehouse.wbt: 6 x 5 m room, two shelves, 1.5 m aisle, named pickup and delivery stations; one aisle drive latched at odometry x = 4.319 m; pioneer_base.wbt remains the sensor-test scene |
 | LiDAR | 360 beams published on /scan about 10 times per simulated second, warehouse.wbt only; against the modelled walls and shelves the median beam error was 1.0 cm at the start pose and 1.7 cm after a 37 degree turn; mirroring the turned scan raised it to 1.43 m, so left and right are correct |
-| Occupancy grid | Pure Python log-odds grid and mapper.py build /map from /scan and TF; pure-logic checks passed; with a simulated robot and perfect odometry, 95% of occupied cells were within 2.5 cm of a modelled wall or shelf; Adeel reported testing it in Webots, but that map has not been compared with the room |
+| Occupancy grid | Pure Python log-odds grid and mapper.py build /map from /scan and TF; pure-logic checks passed; with a simulated robot and perfect odometry, 95% of occupied cells were within 2.5 cm of a modelled wall or shelf; Adeel reported testing it in Webots, the fused-pose row below gives the first measured Webots map |
 | Gyro | Turning rate published on /imu/data with a deliberate 0.005 rad/s bias, warehouse.wbt only; heading_compare.py measures the bias at rest and prints wheel and gyro headings; in one Webots run they read 305.26 and 304.46 degrees after a turn, while the uncorrected gyro drifted to 605.65; the fusion row below gives the check against the true heading |
 | Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
+| Fused pose in TF | fusion:=true lets fused_odometry.py publish odom -> base_link instead of the controller; after one 2.36 m drive and almost two turns a LiDAR fit put the heading error under 0.02 degrees (wheels only 1.22) and the position error near 1 cm; 806 of 811 occupied map cells were within 5 cm of a modelled wall or shelf |
 
 ## Next agreed direction
 
-1. Let the fused pose publish odom -> base_link, so RViz and the mapper use it.
+1. Save the map to a file, so localization and planning can use it later.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -73,11 +74,12 @@ Testing and documentation run throughout development rather than waiting until p
 - The URDF is a schematic visual body, not calibrated robot geometry.
 - The LiDAR does not feed the obstacle guard, which still uses only the sonar.
 - LiDAR beams that graze shelf corners can be metres off, because a tiny angle change decides what they hit.
-- The mapper trusts wheel odometry completely, so odometry drift bends the map; it does not correct the pose.
+- The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
+- A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
 - The map is kept only in memory; it cannot be saved or loaded yet.
 - The simulated gyro bias is constant; a real one changes slowly with time and temperature.
-- The fused pose is published on /odom_fused only; TF and the mapper still use the wheels alone.
+- Fusion is off by default and needs warehouse.wbt, because the sensor-test world has no gyro.
 - Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.
 - The fused heading is valid only while the robot is level; nothing detects tilt or a fall.
 - The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.

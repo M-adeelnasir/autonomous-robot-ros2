@@ -28,6 +28,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Occupancy grids and Bresenham's line | Learner added the grid and mapper from supplied code, asked how cells_between works and reported testing the map | Adeel said they understood the grid file and requested the commit on 2026-12-24 |
 | Gyro bias, integration and wheel slip | Learner added the gyro and heading comparison from supplied code, ran it in Webots, and asked about wheel slip versus noise and what a gyro can measure | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Heading fusion and slip detection | Learner added the fusion from supplied code, ran a turn, a push and a wall test in Webots, and fixed the wheel-angle display | Explained and practiced; commit requested by Adeel on 2026-12-24 |
+| TF ownership | Learner moved the odom -> base_link transform to the fusion node from supplied code and mapped the warehouse with it | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Localization, SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -65,6 +66,9 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Slip: a mouse push made fused_odometry.py report slip steps and ignore the wheels, but it also tipped
   the robot over, so the fused angle after it is not a true heading. Reversing into a wall made the robot
   climb it; the wheels then placed the robot beyond the wall. No level slip run has been measured.
+- Fused mapping: after a 2.36 m drive and almost two turns, the LiDAR fit gave -116.19 degrees; fused read
+  -116.19 and the wheels -114.97. Of 811 occupied cells, 806 were within 5 cm of a modelled wall or shelf
+  and 5 were stray single hits outside the room. This is one run with a constant simulated gyro bias.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

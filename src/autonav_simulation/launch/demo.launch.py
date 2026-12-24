@@ -22,6 +22,7 @@ def generate_launch_description():
 
     windows_ip = LaunchConfiguration("windows_ip")
     stop_distance = LaunchConfiguration("stop_distance_m")
+    fusion = LaunchConfiguration("fusion")
 
     controller = ExecuteProcess(
         cmd=[
@@ -32,6 +33,8 @@ def generate_launch_description():
             "--ros-args",
             "-p",
             ["stop_distance_m:=", stop_distance],
+            "-p",
+            ["use_fusion:=", fusion],
         ],
         output="screen",
         additional_env={
@@ -61,6 +64,16 @@ def generate_launch_description():
         output="screen",
     )
 
+    # Runs only with fusion:=true and then places the robot instead of the controller.
+    fused_odometry = Node(
+        package="autonav_simulation",
+        executable="fused_odometry.py",
+        name="autonav_fused_odometry",
+        parameters=[{"publish_tf": True}],
+        condition=IfCondition(fusion),
+        output="screen",
+    )
+
     rviz = Node(
         package="rviz2",
         executable="rviz2",
@@ -78,6 +91,11 @@ def generate_launch_description():
             description="Sonar stop threshold in metres, for example 0.50.",
         ),
         DeclareLaunchArgument(
+            "fusion",
+            default_value="false",
+            description="Place the robot with wheels and gyro; needs warehouse.wbt.",
+        ),
+        DeclareLaunchArgument(
             "windows_ip",
             description="Windows host address reachable from Ubuntu",
         ),
@@ -88,5 +106,6 @@ def generate_launch_description():
         ),
         controller,
         robot_description,
+        fused_odometry,
         rviz,
     ])

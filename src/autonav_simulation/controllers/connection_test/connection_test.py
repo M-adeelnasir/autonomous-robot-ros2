@@ -111,6 +111,15 @@ node.get_logger().info(
     f"Configured stop distance: {stop_distance_m:.2f} m"
 )
 
+# Only one program may publish odom -> base_link; with fusion it is fused_odometry.py.
+use_fusion = node.declare_parameter(
+    "use_fusion",
+    False,
+    descriptor=ParameterDescriptor(
+        description="Leave the odom to base_link transform to the fusion node.",
+        read_only=True,
+    ),
+).value
 
 # Pioneer geometry in metres; separation is between the wheel centres.
 WHEEL_RADIUS_M = 0.0975
@@ -434,7 +443,8 @@ try:
 
         transform.transform.rotation = odom_message.pose.pose.orientation
 
-        tf_broadcaster.sendTransform(transform)
+        if not use_fusion:
+            tf_broadcaster.sendTransform(transform)
 
         # Limit console output only; odometry and ROS publishing remain per valid step.
         if now_s >= next_encoder_report_s:

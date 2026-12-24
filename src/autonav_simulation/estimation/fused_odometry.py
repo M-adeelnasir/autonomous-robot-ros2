@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # Combines /odom (wheels) and /imu/data (gyro) into a better pose on /odom_fused.
-# It does not move the robot or publish TF, so the mapper still uses /odom for now.
+# With publish_tf on, it also places the robot in TF, for RViz and the mapper.
 # Keep the robot still for the first few seconds while the gyro bias is measured.
 
 import math
 
 import rclpy
 from message_filters import Subscriber, TimeSynchronizer
+from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import Imu
+from tf2_ros import TransformBroadcaster
 
 from gyro_heading import GyroHeading
 from heading_fusion import HeadingFusion
@@ -33,6 +35,10 @@ class FusedOdometry(Node):
         self.start_over()
 
         self.publisher = self.create_publisher(Odometry, "/odom_fused", 10)
+
+        # Turn this on only when the controller does not publish the same transform.
+        self.publish_tf = self.declare_parameter("publish_tf", False).value
+        self.tf_broadcaster = TransformBroadcaster(self)
 
         # Calls on_pair only with two messages from the same moment.
         self.imu_subscriber = Subscriber(self, Imu, "/imu/data")
@@ -88,6 +94,9 @@ class FusedOdometry(Node):
         gyro_turn = self.gyro.corrected_heading_rad - heading_before
 
         if not self.gyro.is_calibrated:
+            # Use the wheel pose until the gyro is ready, so the robot has a place.
+            position = odom.pose.pose.position
+            self.publish_pose(odom, position.x, position.y, wheel_yaw)
             return
 
         if self.fusion is None:
@@ -108,22 +117,33 @@ class FusedOdometry(Node):
             self.x_m += speed * elapsed_s * math.cos(middle_heading)
             self.y_m += speed * elapsed_s * math.sin(middle_heading)
 
-        self.publish_pose(odom)
+        self.publish_pose(odom, self.x_m, self.y_m, self.fusion.heading_rad)
 
         if now_s >= self.next_report_s:
             self.next_report_s = now_s + REPORT_PERIOD_S
             self.report(wheel_yaw)
 
-    def publish_pose(self, odom: Odometry) -> None:
+    def publish_pose(
+        self, odom: Odometry, x_m: float, y_m: float, heading_rad: float
+    ) -> None:
         message = Odometry()
         message.header = odom.header
         message.child_frame_id = odom.child_frame_id
-        message.pose.pose.position.x = self.x_m
-        message.pose.pose.position.y = self.y_m
-        message.pose.pose.orientation.z = math.sin(self.fusion.heading_rad / 2.0)
-        message.pose.pose.orientation.w = math.cos(self.fusion.heading_rad / 2.0)
+        message.pose.pose.position.x = x_m
+        message.pose.pose.position.y = y_m
+        message.pose.pose.orientation.z = math.sin(heading_rad / 2.0)
+        message.pose.pose.orientation.w = math.cos(heading_rad / 2.0)
         message.twist.twist.linear.x = odom.twist.twist.linear.x
         self.publisher.publish(message)
+
+        if self.publish_tf:
+            transform = TransformStamped()
+            transform.header = message.header
+            transform.child_frame_id = message.child_frame_id
+            transform.transform.translation.x = x_m
+            transform.transform.translation.y = y_m
+            transform.transform.rotation = message.pose.pose.orientation
+            self.tf_broadcaster.sendTransform(transform)
 
     def report(self, wheel_yaw: float) -> None:
         wheels = math.degrees(wrap_angle(wheel_yaw))
