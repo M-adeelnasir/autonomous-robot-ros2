@@ -24,6 +24,8 @@ Usage: ./autonav <command>
   follow              Terminal 4: drive along each new path (needs plan)
   goal <x> <y>        Terminal 5: plan a path to this place on the map [m]
                       The robot drives there if follow is running.
+  mission             Terminal 5: pickup, delivery, then home (needs follow)
+                      THE ROBOT DRIVES as soon as it starts.
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
@@ -139,6 +141,8 @@ start_follower() {
 }
 
 send_goal() {
+  # A second goal would send the robot away from its mission.
+  is_running mission_runner.py && fail "a mission is running. Stop it first."
   local number='^-?[0-9]+([.][0-9]+)?$'
   [[ "$1" =~ $number && "$2" =~ $number ]] ||
     fail "give x and y in metres, for example: ./autonav goal 4.0 -1.75"
@@ -148,6 +152,13 @@ send_goal() {
     "{header: {frame_id: map}, pose: {position: {x: $1, y: $2}, orientation: {w: 1.0}}}" \
     > /dev/null
   echo "Goal sent. See the planner's terminal and RViz."
+}
+
+start_mission() {
+  is_running mission_runner.py && fail "a mission is already running."
+  is_running path_follower.py || fail "start the follower first: ./autonav follow"
+  load_workspace
+  exec ros2 run "$PACKAGE" mission_runner.py --ros-args -p use_sim_time:=true "$@"
 }
 
 open_view() {
@@ -161,7 +172,7 @@ open_view() {
 show_status() {
   local program
   for program in robot_controller.py fused_odometry.py mapper.py localizer.py path_planner.py \
-    path_follower.py; do
+    path_follower.py mission_runner.py; do
     if is_running "$program"; then
       echo "running      $program"
     else
@@ -189,6 +200,7 @@ case "$command" in
   plan) start_planner "$@" ;;
   goal) send_goal "$@" ;;
   follow) start_follower "$@" ;;
+  mission) start_mission "$@" ;;
   view) open_view ;;
   status) show_status ;;
   help | -h | --help) show_help ;;

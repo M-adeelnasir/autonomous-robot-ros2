@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Drives the robot along each new path on /plan by sending speeds on /cmd_vel.
 # It needs the localizer, and it stops the robot when the robot's place is unknown.
-# The sonar guard in the robot controller still has the last word.
+# The guard in the robot controller still has the last word.
 
 import math
 import time
@@ -12,12 +12,21 @@ from nav_msgs.msg import Path
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
+from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from pure_pursuit import PurePursuit
 
 # Stop if the localizer sends no newer position for this long.
 POSITION_TIMEOUT_S = 1.0
+
+# Stop if the robot is told to drive but stays in one place for this long.
+STUCK_TIMEOUT_S = 5.0
+MOVED_M = 0.05
+MOVED_RAD = 0.1
+
+# Sent on /drive_result at the goal; any other text says why the drive stopped.
+GOAL_REACHED = "Goal reached."
 
 
 class PathFollower(Node):
@@ -26,10 +35,13 @@ class PathFollower(Node):
         self.pursuit = None
         self.last_stamp = None
         self.last_new_position_s = 0.0
+        self.last_place = None
+        self.last_moved_s = 0.0
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.speed_publisher = self.create_publisher(Twist, "/cmd_vel", 1)
+        self.result_publisher = self.create_publisher(String, "/drive_result", 10)
 
         # Only paths sent from now on count, so starting this program never
         # makes the robot drive an old path.
@@ -46,6 +58,7 @@ class PathFollower(Node):
             return
 
         self.pursuit = PurePursuit(points)
+        self.last_place = None
         self.last_new_position_s = time.monotonic()
         self.get_logger().info("New path: driving.")
 
@@ -74,9 +87,23 @@ class PathFollower(Node):
 
         speed, turn = self.pursuit.command(position.x, position.y, heading)
         if speed == 0.0 and turn == 0.0:
-            self.stop("Goal reached.")
+            self.stop(GOAL_REACHED)
+            return
+        if self.is_stuck(position.x, position.y, heading):
+            self.stop("The robot is not moving. See its Motion guard message.")
             return
         self.send(speed, turn)
+
+    def is_stuck(self, x_m: float, y_m: float, heading: float) -> bool:
+        now_s = time.monotonic()
+        if (
+            self.last_place is None
+            or math.dist((x_m, y_m), self.last_place[:2]) > MOVED_M
+            or abs(heading - self.last_place[2]) > MOVED_RAD
+        ):
+            self.last_place = (x_m, y_m, heading)
+            self.last_moved_s = now_s
+        return now_s - self.last_moved_s > STUCK_TIMEOUT_S
 
     def send(self, speed: float, turn: float) -> None:
         message = Twist()
@@ -88,6 +115,7 @@ class PathFollower(Node):
         # Forget the path, so the robot waits for a new goal.
         self.pursuit = None
         self.send(0.0, 0.0)
+        self.result_publisher.publish(String(data=reason))
         self.get_logger().info(f"Stopped: {reason}")
 
 
