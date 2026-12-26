@@ -19,6 +19,7 @@ Usage: ./autonav <command>
   turn [seconds]      Terminal 3: turn left       (default 10)
   save-map            Terminal 3: save the map to the maps folder
   locate              Terminal 3: find the robot on the saved map
+  localize            Terminal 2: follow the robot on the saved map (not with mapper)
   status              Show which programs are running
   help                Show this list
 
@@ -71,6 +72,8 @@ start_mapper() {
   # Two mappers would both publish /map and answer the save command.
   is_running mapper.py &&
     fail "a mapper is already running. Press Ctrl+C in its terminal first."
+  is_running localizer.py &&
+    fail "the localizer is running. Press Ctrl+C in its terminal first."
   load_workspace
   exec ros2 run "$PACKAGE" mapper.py --ros-args -p use_sim_time:=true "$@"
 }
@@ -100,9 +103,19 @@ locate_robot() {
   exec ros2 run "$PACKAGE" locate_robot.py "$@"
 }
 
+start_localizer() {
+  # The mapper and the localizer both publish /map, so only one may run.
+  is_running mapper.py &&
+    fail "the mapper is running. Press Ctrl+C in its terminal first."
+  is_running localizer.py &&
+    fail "the localizer is already running. Press Ctrl+C in its terminal first."
+  load_workspace
+  exec ros2 run "$PACKAGE" localizer.py --ros-args "$@"
+}
+
 show_status() {
   local program
-  for program in robot_controller.py fused_odometry.py mapper.py; do
+  for program in robot_controller.py fused_odometry.py mapper.py localizer.py; do
     if is_running "$program"; then
       echo "running      $program"
     else
@@ -126,6 +139,7 @@ case "$command" in
   turn) drive "${1:-10}" 0.0 0.3 ;;
   save-map) save_map ;;
   locate) locate_robot "$@" ;;
+  localize) start_localizer "$@" ;;
   status) show_status ;;
   help | -h | --help) show_help ;;
   *)

@@ -31,6 +31,7 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | TF ownership | Learner moved the odom -> base_link transform to the fusion node from supplied code and mapped the warehouse with it | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Map files and ROS services | Learner added map saving from supplied code, met the missing-build mistake and saved a first map | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Scan matching and localization | Adeel added the saved-map reader, scan matcher and locator from supplied code, ran both in Webots and worked through each function up to find_pose | Explained and practiced; commit requested by Adeel on 2026-12-26 |
+| Continuous localization and map -> odom | Adeel added the pose tracker and localizer from supplied code and ran them in Webots with a wrong start, a drive and a turn | Practiced; commit requested by Adeel on 2026-12-26 |
 | SLAM and planning | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
@@ -79,6 +80,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 - Localization: after a 3.48 m drive and a turn, a fit to the modelled room gave x = 3.490, y = -0.010 m and
   151.30 degrees. The locator found 3.53, -0.03 m and 151.2; odometry read 3.484, 0.000 and 151.16. Odometry
   was better on this short drive. A second pose, turned by 180 degrees, fitted the scan equally well.
+- Continuous localization: with the robot still after the run, a fit to the modelled room gave x = 2.914, y = -0.009 m
+  and 161.19 degrees; map -> base_link read 2.943, -0.040 m and 161.0. This is one short run.
 - No measured collision-clearance margin, stopping-distance distribution,
   odometry RMSE or long-run reliability result has been established.
 

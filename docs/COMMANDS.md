@@ -54,6 +54,7 @@ When you finish, press **Ctrl+C** in terminals 1 and 2.
 | Turn left for 10 seconds | `./autonav turn 10` |
 | Save the map | `./autonav save-map` |
 | Find the robot on the saved map | `./autonav locate` |
+| Follow the robot on the saved map | `./autonav localize` (not together with the mapper) |
 | See what is running | `./autonav status` |
 
 **Be careful with `back`:** the robot has no safety stop behind it and can climb

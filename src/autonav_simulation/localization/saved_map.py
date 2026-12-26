@@ -6,8 +6,9 @@ from pathlib import Path
 
 import yaml
 
-# Grey level the mapper uses for occupied cells.
+# Grey levels the mapper uses for occupied and free cells.
 BLACK_OCCUPIED = 0
+WHITE_FREE = 254
 
 # Distances are capped here, so one bad beam cannot spoil the whole result.
 MAX_DISTANCE_M = 0.5
@@ -36,6 +37,14 @@ class SavedMap:
         ]
         if not self.walls:
             raise ValueError("The saved map has no walls.")
+
+        # The same cells for RViz, bottom row first: 100 wall, 0 free, -1 unknown.
+        meaning = {BLACK_OCCUPIED: 100, WHITE_FREE: 0}
+        self.ros_data = [
+            meaning.get(grey, -1)
+            for row in reversed(range(rows))
+            for grey in pixels[row * columns : (row + 1) * columns]
+        ]
 
         self.distances = self._measure_distances()
 

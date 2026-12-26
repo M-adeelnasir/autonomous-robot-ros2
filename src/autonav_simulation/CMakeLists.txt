@@ -18,7 +18,8 @@ install(
   PROGRAMS mapping/mapper.py mapping/occupancy_grid.py
            mapping/map_file.py
            localization/locate_robot.py localization/scan_matcher.py
-           localization/saved_map.py
+           localization/saved_map.py localization/pose_tracker.py
+           localization/localizer.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py
   DESTINATION lib/${PROJECT_NAME}
