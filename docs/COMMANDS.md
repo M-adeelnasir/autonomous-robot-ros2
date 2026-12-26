@@ -42,6 +42,23 @@ need to type any `source` commands.
 
 When you finish, press **Ctrl+C** in terminals 1 and 2.
 
+## The distribution centre world
+
+`distribution_center.wbt` is a larger and more realistic hall. Its two ends look
+different, so a LiDAR scan fits only one place. Home, pickup and delivery have the same
+map positions as in `warehouse.wbt`, so `mission` works in both worlds.
+
+It has its own map, so type this in **every** terminal before the other commands:
+
+```bash
+export AUTONAV_MAP=distribution_center
+```
+
+Then build the map as above; the same 32 second drive is enough. Without this line the
+commands use the `warehouse` map, and `save-map` replaces it.
+
+To block the aisle for an obstacle test, move the red `box` to x 2.3, y 0 in Webots.
+
 ## Which command do I need?
 
 | I want to... | Command |

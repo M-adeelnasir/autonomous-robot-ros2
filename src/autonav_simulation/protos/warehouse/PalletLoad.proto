@@ -1,0 +1,51 @@
+#VRML_SIM R2025a utf8
+# template language: javascript
+# A pallet stacked with cartons, 1.0 x 0.8 m. The origin is on the floor. Units are metres.
+PROTO PalletLoad [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "pallet load"
+  field SFInt32    layers      3       # Rows of cartons, each 0.26 m high.
+]
+{
+  %<
+    const layers = fields.layers.value;
+    const height = 0.14 + layers * 0.26;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< let first = true; for (const [y, z, wide, high] of [[0, 0.12, 0.8, 0.04], [-0.35, 0.05, 0.1, 0.1], [0, 0.05, 0.1, 0.1], [0.35, 0.05, 0.1, 0.1]]) { >%
+        Pose {
+          translation 0 %<= y >% %<= z >%
+          children [
+            Shape {
+              appearance %<= first ? 'DEF WOOD PBRAppearance { baseColorMap ImageTexture { url [ "textures/wood.jpg" ] } roughness 0.9 metalness 0 }' : 'USE WOOD' >%
+              geometry Box { size 1 %<= wide >% %<= high >% }
+            }
+          ]
+        }
+      %< first = false; } >%
+      %< first = true; for (let layer = 0; layer < layers; ++layer) { for (let i = -1; i <= 1; ++i) { for (let side = -1; side <= 1; side += 2) { >%
+        %< if (layer === layers - 1 && layers > 1 && i === 1 && side === -1) continue; >%
+        Pose {
+          translation %<= i * 0.327 >% %<= side * 0.196 >% %<= 0.14 + (layer + 0.5) * 0.26 >%
+          children [
+            Shape {
+              appearance %<= first ? 'DEF CARTON PBRAppearance { baseColorMap ImageTexture { url [ "textures/carton.jpg" ] } roughness 0.9 metalness 0 }' : 'USE CARTON' >%
+              geometry Box { size 0.324 0.388 0.257 }
+            }
+          ]
+        }
+      %< first = false; } } } >%
+    ]
+    boundingObject Pose {
+      translation 0 0 %<= height / 2 >%
+      children [
+        Box { size 1 0.8 %<= height >% }
+      ]
+    }
+  }
+}

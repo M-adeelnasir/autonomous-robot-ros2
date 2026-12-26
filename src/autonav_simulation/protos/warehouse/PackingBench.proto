@@ -1,0 +1,110 @@
+#VRML_SIM R2025a utf8
+# Workbench with a closed cabinet below, long in X, with its front towards -Y.
+# The origin is on the floor, in the middle. Size 1.5 x 0.55 x 0.8 m.
+PROTO PackingBench [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "packing bench"
+]
+{
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      Pose {
+        translation 0 0 0.37
+        children [
+          Shape {
+            appearance DEF STEEL PBRAppearance { baseColor 0.24 0.3 0.36 roughness 0.5 metalness 0.2 }
+            geometry Box { size 1.46 0.51 0.74 }
+          }
+        ]
+      }
+      # Three cabinet doors.
+      Pose {
+        translation -0.48 -0.258 0.4
+        children [
+          Shape {
+            appearance DEF DOOR_PAINT PBRAppearance { baseColor 0.5 0.56 0.62 roughness 0.5 metalness 0.1 }
+            geometry DEF DOOR Box { size 0.46 0.012 0.58 }
+          }
+        ]
+      }
+      Pose {
+        translation 0 -0.258 0.4
+        children [
+          Shape { appearance USE DOOR_PAINT geometry USE DOOR }
+        ]
+      }
+      Pose {
+        translation 0.48 -0.258 0.4
+        children [
+          Shape { appearance USE DOOR_PAINT geometry USE DOOR }
+        ]
+      }
+      # Wooden top.
+      Pose {
+        translation 0 0 0.77
+        children [
+          Shape {
+            appearance PBRAppearance { baseColorMap ImageTexture { url [ "textures/wood.jpg" ] } roughness 0.7 metalness 0 }
+            geometry Box { size 1.5 0.55 0.06 }
+          }
+        ]
+      }
+      # A computer screen, a tote and an open order.
+      Pose {
+        translation -0.5 0.12 0.98
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.03 0.03 0.04 roughness 0.3 metalness 0 }
+            geometry Box { size 0.42 0.03 0.26 }
+          }
+        ]
+      }
+      Pose {
+        translation -0.5 0.102 0.98
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.1 0.35 0.6 emissiveColor 0.08 0.3 0.55 roughness 0.3 metalness 0 }
+            geometry Box { size 0.38 0.01 0.22 }
+          }
+        ]
+      }
+      Pose {
+        translation -0.5 0.13 0.825
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.03 0.03 0.04 roughness 0.3 metalness 0 }
+            geometry Box { size 0.08 0.05 0.06 }
+          }
+        ]
+      }
+      Pose {
+        translation 0.05 0 0.9
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.05 0.3 0.62 roughness 0.4 metalness 0 }
+            geometry Box { size 0.4 0.3 0.2 }
+          }
+        ]
+      }
+      Pose {
+        translation 0.52 0.03 0.91
+        children [
+          Shape {
+            appearance PBRAppearance { baseColorMap ImageTexture { url [ "textures/carton.jpg" ] } roughness 0.9 metalness 0 }
+            geometry Box { size 0.3 0.3 0.22 }
+          }
+        ]
+      }
+    ]
+    boundingObject Pose {
+      translation 0 0 0.4
+      children [
+        Box { size 1.5 0.55 0.8 }
+      ]
+    }
+  }
+}

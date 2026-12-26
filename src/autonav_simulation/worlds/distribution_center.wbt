@@ -1,0 +1,395 @@
+#VRML_SIM R2025a utf8
+# Distribution centre: an 8.2 x 6.8 m hall with storage racks, a packing area and a
+# loading door. Units are metres. The robot's home is the world origin, facing +X.
+# The two ends are different on purpose, so a LiDAR scan fits only one place.
+# Stations: pickup at (0, 1.75), delivery at (4, -1.75), as in warehouse.wbt.
+
+EXTERNPROTO "../protos/pioneer3/Pioneer3dx.proto"
+EXTERNPROTO "../protos/warehouse/StorageRack.proto"
+EXTERNPROTO "../protos/warehouse/PalletLoad.proto"
+EXTERNPROTO "../protos/warehouse/RollerConveyor.proto"
+EXTERNPROTO "../protos/warehouse/PackingBench.proto"
+
+WorldInfo {
+  title "AutoNav distribution centre"
+  # Controller stepping and encoder sampling follow this period in milliseconds.
+  basicTimeStep 32
+}
+Viewpoint {
+  # Look over the two low walls into the whole hall.
+  orientation -0.365615 0.365615 0.855950 1.725716
+  position 2.9 -9 9.6
+  fieldOfView 0.9
+}
+Background {
+  skyColor [
+    0.32 0.36 0.41
+  ]
+  luminosity 1.6
+}
+DirectionalLight {
+  # High light from the viewer's side, so the racks throw short shadows.
+  direction 0.35 0.45 -1
+  ambientIntensity 0.35
+  intensity 2.2
+  castShadows TRUE
+}
+
+# Lower the slab centre so its top surface is the ground plane at z=0.
+Solid {
+  translation 2.9 0 -0.05
+  name "floor"
+  children [
+    # The painted floor picture, a hair above the slab.
+    Pose {
+      translation 0 0 0.051
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColorMap ImageTexture {
+              url [
+                "../protos/warehouse/textures/floor.jpg"
+              ]
+            }
+            roughness 0.8
+            metalness 0
+          }
+          geometry Plane {
+            size 8.4 7
+          }
+        }
+      ]
+    }
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.45 0.46 0.47
+        roughness 1
+        metalness 0
+      }
+      geometry DEF FLOOR_SLAB Box {
+        size 8.4 7 0.1
+      }
+    }
+  ]
+  boundingObject USE FLOOR_SLAB
+}
+
+# Far end, with the loading door.
+Solid {
+  translation 7.05 0 1.2
+  name "wall_front"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [
+            "../protos/warehouse/textures/wall.jpg"
+          ]
+        }
+        roughness 0.9
+        metalness 0
+        textureTransform TextureTransform {
+          scale 7 1
+        }
+      }
+      geometry DEF WALL_FRONT Box {
+        size 0.1 7 2.4
+      }
+    }
+  ]
+  boundingObject USE WALL_FRONT
+}
+
+# Left when facing +X.
+Solid {
+  translation 2.9 3.45 1.2
+  name "wall_left"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [
+            "../protos/warehouse/textures/wall.jpg"
+          ]
+        }
+        roughness 0.9
+        metalness 0
+        textureTransform TextureTransform {
+          scale 8 1
+        }
+      }
+      geometry DEF WALL_LEFT Box {
+        size 8.2 0.1 2.4
+      }
+    }
+  ]
+  boundingObject USE WALL_LEFT
+}
+
+# The other two walls are low, so the camera can look over them.
+# They still reach well above the LiDAR (0.30 m) and the sonar (0.21 m).
+Solid {
+  translation -1.25 0 0.25
+  name "wall_back"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.24 0.36 0.48
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF WALL_BACK Box {
+        size 0.1 7 0.5
+      }
+    }
+  ]
+  boundingObject USE WALL_BACK
+}
+Solid {
+  translation 2.9 -3.45 0.25
+  name "wall_right"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.24 0.36 0.48
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF WALL_RIGHT Box {
+        size 8.2 0.1 0.5
+      }
+    }
+  ]
+  boundingObject USE WALL_RIGHT
+}
+
+# Loading door, on the inside of the far wall.
+Solid {
+  translation 6.985 -0.7 1
+  name "loading_door"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [
+            "../protos/warehouse/textures/door.jpg"
+          ]
+        }
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF LOADING_DOOR Box {
+        size 0.03 2 2
+      }
+    }
+  ]
+  boundingObject USE LOADING_DOOR
+}
+
+# Storage. The letters are painted on the signs at both ends of each rack.
+StorageRack {
+  translation 2.35 1.05 0
+  name "rack_a"
+  label "A"
+  bays 3
+  levels 2
+  seed 3
+}
+StorageRack {
+  translation 1.95 -1.05 0
+  name "rack_b"
+  label "B"
+  bays 2
+  levels 1
+  seed 8
+}
+StorageRack {
+  translation 3.3 3.09 0
+  name "rack_c"
+  label "C"
+  bays 4
+  levels 3
+  seed 12
+}
+StorageRack {
+  translation 0.35 -3.09 0
+  name "rack_d"
+  label "D"
+  bays 3
+  levels 1
+  seed 21
+}
+
+# Goods wait on this bench beside the pickup station.
+PackingBench {
+  translation 0 3.12 0
+  name "pickup_bench"
+}
+
+# Packing area at the far end; this bench faces the hall.
+PackingBench {
+  translation 6.7 1.9 0
+  rotation 0 0 1 -1.5708
+  name "packing_bench"
+}
+RollerConveyor {
+  translation 4.1 -3.13 0
+  name "delivery_conveyor"
+  length 3
+}
+PalletLoad {
+  translation 6.4 -2.9 0
+  name "pallet_load"
+  layers 3
+}
+
+# A roof column with a striped guard around its foot.
+Solid {
+  translation 4.95 0.95 1.2
+  name "roof_column"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.7 0.72 0.74
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF ROOF_COLUMN Box {
+        size 0.16 0.16 2.4
+      }
+    }
+  ]
+}
+Solid {
+  translation 4.95 0.95 0.3
+  name "column_guard"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap ImageTexture {
+          url [
+            "../protos/warehouse/textures/hazard.jpg"
+          ]
+        }
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF COLUMN_GUARD Box {
+        size 0.26 0.26 0.6
+      }
+    }
+  ]
+  boundingObject USE COLUMN_GUARD
+}
+
+# Charger on the wall behind the robot's home.
+Solid {
+  translation -1.12 0 0.35
+  name "charger"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.12 0.13 0.15
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF CHARGER Box {
+        size 0.16 0.5 0.7
+      }
+    }
+  ]
+  boundingObject USE CHARGER
+}
+Solid {
+  translation -1.035 0 0.55
+  name "charger_light"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.1 0.8 0.3
+        emissiveColor 0.1 0.9 0.35
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF CHARGER_LIGHT Box {
+        size 0.012 0.3 0.04
+      }
+    }
+  ]
+}
+
+# A crate that is not on the saved map. It waits outside the hall; move it into the
+# centre aisle to block the robot, for example to x 2.3, y 0.
+Solid {
+  translation -1.9 -2.5 0.2
+  name "box"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.2 0.1
+        roughness 0.6
+        metalness 0
+      }
+      geometry DEF BOX Box {
+        size 0.4 0.4 0.4
+      }
+    }
+  ]
+  boundingObject USE BOX
+}
+
+Pioneer3dx {
+  # Home, facing +X into the centre aisle. Home is the world origin, so odometry,
+  # the saved map and Webots all use the same coordinates here.
+  # The model origin sits at axle height, one wheel radius above the floor.
+  translation 0 0 0.0975
+  # This name must match the robot selector in WEBOTS_CONTROLLER_URL.
+  name "autonav_pioneer"
+  # Wait for the manually started external controller instead of launching one here.
+  controller "<extern>"
+  window "<none>"
+  # LiDAR on the top plate; heights here are measured from the wheel axle.
+  extensionSlot [
+    Lidar {
+      translation 0 0 0.205
+      name "lidar"
+      # One horizontal layer of 360 beams, one per degree.
+      horizontalResolution 360
+      fieldOfView 6.28318530718
+      numberOfLayers 1
+      minRange 0.12
+      maxRange 8
+      # Fraction of maxRange; measured spread was a few millimetres per beam.
+      noise 0.00125
+      children [
+        # The housing sits below the beams so the LiDAR cannot see itself.
+        Transform {
+          translation 0 0 -0.035
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.1 0.1 0.1
+                roughness 0.5
+                metalness 0
+              }
+              geometry Cylinder {
+                height 0.05
+                radius 0.04
+              }
+            }
+          ]
+        }
+      ]
+    }
+    # Measures turning speed about each axis; it moves with the robot body.
+    Gyro {
+      name "gyro"
+      # Rows are true rate, reported rate, noise as a fraction of the reading.
+      # The reading is always 0.005 rad/s too high: a deliberate, realistic bias.
+      lookupTable [
+        -10 -9.995 0.02
+        10 10.005 0.02
+      ]
+    }
+  ]
+}

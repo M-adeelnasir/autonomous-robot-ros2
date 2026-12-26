@@ -7,6 +7,11 @@ WORKSPACE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 PACKAGE="autonav_simulation"
 INSTALLED="$WORKSPACE/install/$PACKAGE"
 
+# Each Webots world has its own saved map in the maps folder. For another world, type
+# this in every terminal first: export AUTONAV_MAP=distribution_center
+MAP_NAME="${AUTONAV_MAP:-warehouse}"
+MAP_FILE="$WORKSPACE/maps/$MAP_NAME.yaml"
+
 show_help() {
   cat <<'HELP'
 Usage: ./autonav <command>
@@ -31,6 +36,9 @@ Usage: ./autonav <command>
   help                Show this list
 
 Press Ctrl+C in a terminal to stop what is running there.
+
+These use the map called "warehouse". For the distribution_center world, first type
+this in every terminal: export AUTONAV_MAP=distribution_center
 HELP
 }
 
@@ -82,7 +90,9 @@ start_mapper() {
   is_running localizer.py &&
     fail "the localizer is running. Press Ctrl+C in its terminal first."
   load_workspace
-  exec ros2 run "$PACKAGE" mapper.py --ros-args -p use_sim_time:=true "$@"
+  echo "Saving will write the map called: $MAP_NAME"
+  exec ros2 run "$PACKAGE" mapper.py --ros-args -p use_sim_time:=true \
+    -p map_path:="$WORKSPACE/maps/$MAP_NAME" "$@"
 }
 
 drive() {
@@ -110,8 +120,13 @@ save_map() {
 
 locate_robot() {
   is_running robot_controller.py || fail "start the robot first: ./autonav robot"
+  need_map
   load_workspace
-  exec ros2 run "$PACKAGE" locate_robot.py "$@"
+  exec ros2 run "$PACKAGE" locate_robot.py --ros-args -p map_file:="$MAP_FILE" "$@"
+}
+
+need_map() {
+  [ -f "$MAP_FILE" ] || fail "there is no map called $MAP_NAME yet. Make one with: ./autonav mapper"
 }
 
 start_localizer() {
@@ -120,8 +135,9 @@ start_localizer() {
     fail "the mapper is running. Press Ctrl+C in its terminal first."
   is_running localizer.py &&
     fail "the localizer is already running. Press Ctrl+C in its terminal first."
+  need_map
   load_workspace
-  exec ros2 run "$PACKAGE" localizer.py --ros-args "$@"
+  exec ros2 run "$PACKAGE" localizer.py --ros-args -p map_file:="$MAP_FILE" "$@"
 }
 
 start_planner() {

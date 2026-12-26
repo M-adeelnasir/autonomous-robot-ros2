@@ -1,0 +1,175 @@
+#VRML_SIM R2025a utf8
+# template language: javascript
+# Pallet rack with cartons. The origin is on the floor, in the middle of the rack;
+# the rack is long in X and open to the front and back (Y). Units are metres.
+# Goods on the floor level fill the rack, so the LiDAR and the sonar see a solid side.
+PROTO StorageRack [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "storage rack"
+  field SFString   label       "A"     # Sign on both ends: A, B, C or D.
+  field SFInt32    bays        3       # Each bay is 0.8 m long.
+  field SFInt32    levels      2       # Shelves above the floor level.
+  field SFInt32    seed        1       # Another number gives another set of goods.
+]
+{
+  %<
+    const bays = fields.bays.value;
+    const levels = fields.levels.value;
+    const BAY = 0.8, DEPTH = 0.6, POST = 0.05;
+    const FIRST = 0.62, STEP = 0.55;
+    const length = bays * BAY + POST;
+    const top = FIRST + (levels - 1) * STEP;
+    const postHeight = top + 0.12;
+
+    // Small repeatable random numbers, so the world looks the same every time.
+    let state = fields.seed.value * 7919 + 17;
+    function random() {
+      state = (state * 16807) % 2147483647;
+      return state / 2147483647;
+    }
+
+    // Goods: centre x, y, floor height z, size x, y, z, kind and shade.
+    const goods = [];
+    for (let bay = 0; bay < bays; ++bay) {
+      const middle = (bay - (bays - 1) / 2) * BAY;
+      // Floor level: two wide cartons side by side, two high, on a pallet.
+      for (let side = -1; side <= 1; side += 2)
+        for (let row = 0; row < 2; ++row)
+          goods.push([middle + side * 0.187, 0, 0.12 + row * 0.215, 0.372, DEPTH - 0.04, 0.213, 'CARTON']);
+      for (let level = 0; level < levels; ++level) {
+        const z = FIRST + level * STEP + 0.03;
+        let x = middle - 0.35;
+        while (true) {
+          const tote = random() < 0.3;
+          const width = tote ? 0.3 : 0.2 + 0.05 * Math.floor(random() * 4);
+          if (x + width > middle + 0.36)
+            break;
+          const height = tote ? 0.2 : 0.18 + 0.04 * Math.floor(random() * 5);
+          if (random() > 0.12) {
+            const kind = tote ? (random() < 0.5 ? 'TOTE_BLUE' : 'TOTE_GREY') : 'CARTON';
+            goods.push([x + width / 2, (random() - 0.5) * 0.04, z, width - 0.015, 0.5, height, kind]);
+          }
+          x += width + 0.01;
+        }
+      }
+    }
+    const used = {};
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      # Posts, front and back.
+      %< for (let i = 0; i <= bays; ++i) { for (let side = -1; side <= 1; side += 2) { >%
+        Pose {
+          translation %<= (i - bays / 2) * BAY >% %<= side * (DEPTH - POST) / 2 >% %<= postHeight / 2 >%
+          children [
+            Shape {
+              %< if (!used.post) { used.post = true; >%
+              appearance DEF POST_PAINT PBRAppearance { baseColor 0.05 0.16 0.42 roughness 0.5 metalness 0.2 }
+              geometry DEF POST Box { size %<= POST >% %<= POST >% %<= postHeight >% }
+              %< } else { >%
+              appearance USE POST_PAINT
+              geometry USE POST
+              %< } >%
+            }
+          ]
+        }
+      %< } } >%
+      # Orange beams and a deck on each level.
+      %< for (let level = 0; level < levels; ++level) { const z = FIRST + level * STEP; >%
+        %< for (let side = -1; side <= 1; side += 2) { >%
+          Pose {
+            translation 0 %<= side * (DEPTH - 0.03) / 2 >% %<= z - 0.02 >%
+            children [
+              Shape {
+                %< if (!used.beam) { used.beam = true; >%
+                appearance DEF BEAM_PAINT PBRAppearance { baseColor 0.9 0.27 0.03 roughness 0.5 metalness 0.1 }
+                geometry DEF BEAM Box { size %<= length - 0.01 >% 0.034 0.08 }
+                %< } else { >%
+                appearance USE BEAM_PAINT
+                geometry USE BEAM
+                %< } >%
+              }
+            ]
+          }
+        %< } >%
+        Pose {
+          translation 0 0 %<= z + 0.015 >%
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.55 0.57 0.6 roughness 0.6 metalness 0.3 }
+              geometry Box { size %<= length - 0.06 >% %<= DEPTH - 0.06 >% 0.02 }
+            }
+          ]
+        }
+      %< } >%
+      # Pallets on the floor.
+      %< for (let bay = 0; bay < bays; ++bay) { const middle = (bay - (bays - 1) / 2) * BAY; >%
+        %< for (const [y, z, wide, high] of [[0, 0.1, DEPTH - 0.05, 0.03], [-0.24, 0.045, 0.08, 0.08], [0, 0.045, 0.08, 0.08], [0.24, 0.045, 0.08, 0.08]]) { >%
+          Pose {
+            translation %<= middle >% %<= y >% %<= z >%
+            children [
+              Shape {
+                %< if (!used.wood) { used.wood = true; >%
+                appearance DEF WOOD PBRAppearance { baseColorMap ImageTexture { url [ "textures/wood.jpg" ] } roughness 0.9 metalness 0 }
+                %< } else { >%
+                appearance USE WOOD
+                %< } >%
+                geometry Box { size 0.74 %<= wide >% %<= high >% }
+              }
+            ]
+          }
+        %< } >%
+      %< } >%
+      # Cartons and plastic totes.
+      %< for (const [x, y, z, sx, sy, sz, kind] of goods) { >%
+        Pose {
+          translation %<= x >% %<= y >% %<= z + sz / 2 >%
+          children [
+            Shape {
+              %< if (used[kind]) { >%
+              appearance USE %<= kind >%
+              %< } else if (kind === 'CARTON') { used[kind] = true; >%
+              appearance DEF CARTON PBRAppearance { baseColorMap ImageTexture { url [ "textures/carton.jpg" ] } roughness 0.9 metalness 0 }
+              %< } else { used[kind] = true; >%
+              appearance DEF %<= kind >% PBRAppearance { baseColor %<= kind === 'TOTE_BLUE' ? '0.05 0.3 0.62' : '0.4 0.43 0.46' >% roughness 0.4 metalness 0 }
+              %< } >%
+              geometry Box { size %<= sx >% %<= sy >% %<= sz >% }
+            }
+          ]
+        }
+      %< } >%
+      # Yellow guards and a sign on both ends.
+      %< for (let side = -1; side <= 1; side += 2) { >%
+        Pose {
+          translation %<= side * (length / 2 + 0.02) >% 0 0.21
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.95 0.7 0.05 roughness 0.5 metalness 0 }
+              geometry Box { size 0.04 %<= DEPTH >% 0.42 }
+            }
+          ]
+        }
+        Pose {
+          translation %<= side * (length / 2 + 0.01) >% 0 %<= postHeight - 0.18 >%
+          children [
+            Shape {
+              appearance PBRAppearance { baseColorMap ImageTexture { url [ "textures/sign_%<= fields.label.value >%.jpg" ] } roughness 0.6 metalness 0 }
+              geometry Box { size 0.02 0.32 0.32 }
+            }
+          ]
+        }
+      %< } >%
+    ]
+    # One solid block, so the sonar and the wheels meet the same shape the LiDAR sees.
+    boundingObject Pose {
+      translation 0 0 %<= postHeight / 2 >%
+      children [
+        Box { size %<= length + 0.08 >% %<= DEPTH >% %<= postHeight >% }
+      ]
+    }
+  }
+}
