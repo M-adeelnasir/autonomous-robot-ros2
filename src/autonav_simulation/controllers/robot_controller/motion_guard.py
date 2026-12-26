@@ -10,7 +10,6 @@ class ForwardObstacleGuard:
             raise ValueError("Stop distance must be finite and positive.")
 
         self.stop_distance_m = stop_distance_m
-        self.latched = False
 
     def apply(
         self,
@@ -18,17 +17,13 @@ class ForwardObstacleGuard:
         w: float,
         distance_m: float,
     ) -> tuple[float, float, str]:
-        # Once an obstacle triggers the stop, block all motion until restart.
-        if self.latched:
-            return 0.0, 0.0, "obstacle stop latched"
-
+        # Only forward motion is dangerous here; the sensors cannot see behind.
         if v > 0.0:
-            # For this test, require a usable distance before allowing forward motion.
             if not math.isfinite(distance_m) or distance_m < 0.0:
-                return 0.0, 0.0, "waiting for usable sonar"
+                return 0.0, 0.0, "waiting for a usable distance"
 
+            # Keep the turn, so the robot can turn away and drive around the obstacle.
             if distance_m <= self.stop_distance_m:
-                self.latched = True
-                return 0.0, 0.0, "obstacle stop latched"
+                return 0.0, w, "obstacle ahead, forward motion blocked"
 
         return v, w, "command allowed"

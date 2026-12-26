@@ -25,7 +25,7 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker has its own fixed-joint link so RViz can draw it orange (colour not yet confirmed by screenshot) |
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Sonar filter | Pure Python five-sample median feeds the guard and /autonav/sonar/front_left_filtered; over 245 stationary samples its standard deviation was 0.026 m against 0.046 m raw |
-| Obstacle guard | Forward requests need a usable distance, the nearer of the filtered sonar and the LiDAR strip ahead; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation; the LiDAR was added after a slanted shelf gave no sonar echo and held the robot in the aisle; the same corner was then passed in Webots |
+| Obstacle guard | Forward requests need a usable distance, the nearer of the filtered sonar and the LiDAR strip ahead; <= 0.35 m blocks forward motion but still allows turning, so the robot can drive around the obstacle; it replaced a latch that needed a restart, and the new rule has only been checked with a fake robot; the LiDAR was added after a slanted shelf gave no sonar echo and held the robot in the aisle; the same corner was then passed in Webots |
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
 | ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
@@ -41,13 +41,14 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Full warehouse map | maps/warehouse.pgm and .yaml from a drive through the aisle on 2026-12-25: all 823 occupied cells within 5 cm of a modelled wall or shelf, 92 percent of the free floor known; the areas behind both shelves are missing |
 | Finding the robot on the map | locate_robot.py matches one LiDAR scan to the saved map near a starting guess; in Webots, a guess 36 cm and 15 degrees wrong was corrected to about 4.5 cm and 0.1 degrees of the true pose |
 | Continuous localization | localizer.py corrects odometry with every used scan and publishes map -> odom; in Webots it recovered from a start 36 cm and 15 degrees wrong, and after a 2.9 m drive and a turn it was about 4 cm and 0.2 degrees from the true pose; with 3 percent odometry error added in a simulated 14 m drive it stayed within 5 cm |
-| Path planning | grid_planner.py keeps 0.35 m from walls and finds the shortest grid path with A*; 60 of 60 random paths on the saved map matched an independent shortest-path search; in Webots it planned 4.94 m from the start to the delivery station and refused a goal inside a shelf; path_planner.py takes goals on /goal_pose and publishes /plan; navigation.rviz shows the map and path |
+| Path planning | grid_planner.py keeps 0.40 m from walls (0.35 m until obstacle avoidance was added) and finds the shortest grid path with A*; 60 of 60 random paths on the saved map matched an independent shortest-path search; in Webots it planned 4.94 m from the start to the delivery station and refused a goal inside a shelf; path_planner.py takes goals on /goal_pose and publishes /plan; navigation.rviz shows the map and path |
 | Path following | pure_pursuit.py aims 0.30 m ahead on the path and path_follower.py sends speeds on /cmd_vel; it stops at the goal, without a path, or when localization goes silent; in 80 random simulated drives all reached the goal, with the body at least 5 cm from a wall; in Webots it drove to the delivery station, home and back again, and stopped 8.7 cm from the last goal by a LiDAR fit |
 | Delivery mission | delivery_mission.py is a small state machine and mission_runner.py sends one goal at a time, waiting for the follower's answer on /drive_result; with a fake robot a full trip finished, and a blocked robot and a stopped localizer each ended the mission with the right reason; in Webots pickup, delivery and home took 106 s, and the robot stopped 4.9 cm from home by a LiDAR fit |
+| New obstacles | live_map.py compares LiDAR hits with the saved map and path_planner.py plans again when a new obstacle is within 0.35 m of the path ahead; it also uses unknown floor once the LiDAR sees it is free; in Webots, with a box in the aisle, the robot took a 6.8 m path around the shelf and finished the mission, and in another mission it planned again while driving; with a fake robot it refused to drive when the only known way was blocked |
 
 ## Next agreed direction
 
-1. Handle blocked paths and replan.
+1. Choose the next feature: finding the robot without a starting guess, or a measured comparison with Nav2.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -61,7 +62,7 @@ Review important comments before committing. Commit after Adeel confirms underst
 | 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Educational heading fusion only |
 | 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and continuous localization |
 | 5 | Educational planning/tracking and Nav2 goal navigation | Path planning and path following |
-| 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Not started |
+| 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Replanning around new obstacles only |
 | 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Fixed pickup, delivery and home trip only |
 | 8 | Monitoring backend, dashboard and mission history | Not started |
 | 9 | Expanded reproducible scenarios, benchmarks and engineering reports | Not started |
@@ -77,8 +78,8 @@ Testing and documentation run throughout development rather than waiting until p
   One filtered approach has been measured; the spread of stopping positions is only simulated.
 - Odometry assumes rolling without slip; trajectory error against simulation ground truth is unmeasured.
 - The sonar model uses one ray angled 10 degrees left; it does not cover the robot footprint.
-- A sonar error, or no usable distance from either sensor, holds forward motion. Before latching, reverse and rotation-only commands pass through.
-- An obstacle latch blocks all motion until controller restart; recovery is not implemented.
+- A sonar error, or no usable distance from either sensor, holds forward motion. Reverse and rotation-only commands always pass through.
+- After an obstacle stop, forward motion starts again by itself as soon as the way is clear.
 - Command timeout and obstacle guard run in the same controller loop; no independent stopping system exists.
 - The URDF is a schematic visual body, not calibrated robot geometry.
 - The guard's LiDAR strip is 0.24 m wide, narrower than the robot, so an obstacle that only touches a side can be missed.
@@ -88,7 +89,9 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
 - Localization needs a starting guess within about 0.4 m and 20 degrees; it cannot find a lost robot.
 - Planned paths follow grid cells, so they have sharp corners, and unknown floor behind the shelves is never used.
-- The planner knows only the saved map; it does not see new obstacles.
+- New obstacles within 0.15 m of a saved wall are ignored, and so is anything the LiDAR's height misses.
+- If the aisle is blocked before the robot has seen the floor behind the shelves, the planner finds no path.
+- Obstacles are treated as standing still; nothing predicts where a moving one will go.
 - The warehouse looks the same when turned by 180 degrees, so a scan alone fits two opposite places.
 - Position accuracy on the map is limited to a few centimetres by the 5 cm cells.
 - The simulated gyro bias is constant; a real one changes slowly with time and temperature.
@@ -96,6 +99,6 @@ Testing and documentation run throughout development rather than waiting until p
 - Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.
 - The fused heading is valid only while the robot is level; nothing detects tilt or a fall.
 - The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.
-- The follower cuts corners by up to about 13 cm in simulation, and random goals near walls can trigger the obstacle latch.
+- The follower cuts corners by up to about 13 cm in simulation, and random goals near walls can make the guard hold the robot.
 - A mission has fixed stops and gives up at the first failure; stopping it does not cancel the drive in progress.
-- No replanning or hardware deployment exists yet.
+- No hardware deployment exists yet.

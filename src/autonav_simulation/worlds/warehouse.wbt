@@ -191,6 +191,25 @@ Solid {
     }
   ]
 }
+# A box that is not on the saved map. It waits outside the room; move it into the
+# aisle to block the robot. World (0, 0) is the middle of the aisle.
+Solid {
+  translation 0 3.2 0.2
+  name "box"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.2 0.1
+        roughness 1
+        metalness 0
+      }
+      geometry DEF BOX Box {
+        size 0.4 0.4 0.4
+      }
+    }
+  ]
+  boundingObject USE BOX
+}
 
 Pioneer3dx {
   # Start in the centre aisle facing +X. Odometry still starts at 0 here,

@@ -35,7 +35,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Safety gap and A* path planning | Adeel added the planner from supplied code, ran both goals in Webots and saw the path in RViz | Practiced; commit requested by Adeel on 2026-12-26 |
 | Path following with pure pursuit | Adeel added the follower from supplied code and drove to the delivery station and home in Webots; the sonar and LiDAR guard change was completed for Adeel on request | Practiced; commit requested by Adeel on 2026-12-26 |
 | Delivery mission state machine | Adeel added the mission from supplied code and ran a full pickup, delivery and home trip in Webots | Practiced; commit requested by Adeel on 2026-12-26 |
-| SLAM and replanning | Future project topics | Not implemented |
+| New obstacles and replanning | Adeel added the live map and the new planner from supplied code and tested a box in the aisle in Webots; the guard change was made for Adeel on request | Practiced; commit requested by Adeel on 2026-12-26 |
+| SLAM | Future project topic | Not implemented |
 
 ## Verified checkpoint evidence
 

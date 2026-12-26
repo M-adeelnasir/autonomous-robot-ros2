@@ -44,7 +44,7 @@ def generate_launch_description():
                 "tcp://", windows_ip, ":1234/autonav_pioneer"
             ],
         },
-        # Restarting would clear the obstacle latch, so require a deliberate restart.
+        # Restarting would set odometry back to 0, so require a deliberate restart.
         respawn=False,
         on_exit=[Shutdown(reason="AutoNav controller exited")],
     )

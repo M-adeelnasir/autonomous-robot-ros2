@@ -168,6 +168,21 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /odom_fused
       Value: true
+    # Obstacles that are not on the saved map, from path_planner.py. In the costmap
+    # colours, 0 is invisible, so only the obstacles are drawn.
+    - Alpha: 0.9
+      Class: rviz_default_plugins/Map
+      Color Scheme: costmap
+      Draw Behind: false
+      Enabled: true
+      Name: NewObstacles
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /new_obstacles
+      Value: true
     # The planned path from path_planner.py.
     - Alpha: 1
       Class: rviz_default_plugins/Path

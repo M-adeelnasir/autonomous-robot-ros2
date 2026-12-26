@@ -72,7 +72,7 @@ a wall. Keep it short.
 | You changed code | Build, then restart the program you changed |
 | You reloaded the Webots world | Restart the robot **and** the mapper |
 | You restarted the robot | Reload the world first, then restart the mapper too |
-| The robot says "obstacle stop latched" | Reload the world, then restart both |
+| The robot says "obstacle ahead, forward motion blocked" | Move the obstacle, or turn the robot away; no restart is needed |
 
 ## If something goes wrong
 

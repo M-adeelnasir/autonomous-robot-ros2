@@ -22,7 +22,7 @@ install(
            localization/localizer.py
            following/path_follower.py following/pure_pursuit.py
            mission/mission_runner.py mission/delivery_mission.py
-           planning/path_planner.py planning/grid_planner.py
+           planning/path_planner.py planning/grid_planner.py planning/live_map.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py
   DESTINATION lib/${PROJECT_NAME}
