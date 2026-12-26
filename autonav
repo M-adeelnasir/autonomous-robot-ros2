@@ -21,7 +21,9 @@ Usage: ./autonav <command>
   locate              Terminal 3: find the robot on the saved map
   localize            Terminal 2: follow the robot on the saved map (not with mapper)
   plan                Terminal 3: plan safe paths (needs localize)
-  goal <x> <y>        Terminal 4: ask for a path to this place on the map [m]
+  follow              Terminal 4: drive along each new path (needs plan)
+  goal <x> <y>        Terminal 5: plan a path to this place on the map [m]
+                      The robot drives there if follow is running.
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
@@ -85,6 +87,10 @@ drive() {
   # Arguments: seconds, forward speed [m/s], turning speed [rad/s].
   [[ "$1" =~ ^[0-9]+$ ]] || fail "seconds must be a whole number, for example 10."
   is_running robot_controller.py || fail "start the robot first: ./autonav robot"
+
+  # Two programs sending speeds at once would fight over the robot.
+  is_running path_follower.py &&
+    fail "the path follower is running. Press Ctrl+C in its terminal first."
   load_ros
 
   echo "Driving for $1 seconds. Press Ctrl+C to stop early."
@@ -124,6 +130,14 @@ start_planner() {
   exec ros2 run "$PACKAGE" path_planner.py --ros-args "$@"
 }
 
+start_follower() {
+  is_running path_follower.py &&
+    fail "the follower is already running. Press Ctrl+C in its terminal first."
+  is_running path_planner.py || fail "start the planner first: ./autonav plan"
+  load_workspace
+  exec ros2 run "$PACKAGE" path_follower.py --ros-args "$@"
+}
+
 send_goal() {
   local number='^-?[0-9]+([.][0-9]+)?$'
   [[ "$1" =~ $number && "$2" =~ $number ]] ||
@@ -146,7 +160,8 @@ open_view() {
 
 show_status() {
   local program
-  for program in robot_controller.py fused_odometry.py mapper.py localizer.py path_planner.py; do
+  for program in robot_controller.py fused_odometry.py mapper.py localizer.py path_planner.py \
+    path_follower.py; do
     if is_running "$program"; then
       echo "running      $program"
     else
@@ -173,6 +188,7 @@ case "$command" in
   localize) start_localizer "$@" ;;
   plan) start_planner "$@" ;;
   goal) send_goal "$@" ;;
+  follow) start_follower "$@" ;;
   view) open_view ;;
   status) show_status ;;
   help | -h | --help) show_help ;;

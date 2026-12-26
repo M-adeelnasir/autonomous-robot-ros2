@@ -33,7 +33,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Scan matching and localization | Adeel added the saved-map reader, scan matcher and locator from supplied code, ran both in Webots and worked through each function up to find_pose | Explained and practiced; commit requested by Adeel on 2026-12-26 |
 | Continuous localization and map -> odom | Adeel added the pose tracker and localizer from supplied code and ran them in Webots with a wrong start, a drive and a turn | Practiced; commit requested by Adeel on 2026-12-26 |
 | Safety gap and A* path planning | Adeel added the planner from supplied code, ran both goals in Webots and saw the path in RViz | Practiced; commit requested by Adeel on 2026-12-26 |
-| SLAM and path following | Future project topics | Not implemented |
+| Path following with pure pursuit | Adeel added the follower from supplied code and drove to the delivery station and home in Webots; the sonar and LiDAR guard change was completed for Adeel on request | Practiced; commit requested by Adeel on 2026-12-26 |
+| SLAM and missions | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
 

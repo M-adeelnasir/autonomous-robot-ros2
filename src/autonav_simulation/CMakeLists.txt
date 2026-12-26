@@ -20,6 +20,7 @@ install(
            localization/locate_robot.py localization/scan_matcher.py
            localization/saved_map.py localization/pose_tracker.py
            localization/localizer.py
+           following/path_follower.py following/pure_pursuit.py
            planning/path_planner.py planning/grid_planner.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py

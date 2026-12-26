@@ -42,10 +42,11 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Finding the robot on the map | locate_robot.py matches one LiDAR scan to the saved map near a starting guess; in Webots, a guess 36 cm and 15 degrees wrong was corrected to about 4.5 cm and 0.1 degrees of the true pose |
 | Continuous localization | localizer.py corrects odometry with every used scan and publishes map -> odom; in Webots it recovered from a start 36 cm and 15 degrees wrong, and after a 2.9 m drive and a turn it was about 4 cm and 0.2 degrees from the true pose; with 3 percent odometry error added in a simulated 14 m drive it stayed within 5 cm |
 | Path planning | grid_planner.py keeps 0.35 m from walls and finds the shortest grid path with A*; 60 of 60 random paths on the saved map matched an independent shortest-path search; in Webots it planned 4.94 m from the start to the delivery station and refused a goal inside a shelf; path_planner.py takes goals on /goal_pose and publishes /plan; navigation.rviz shows the map and path |
+| Path following | pure_pursuit.py aims 0.30 m ahead on the path and path_follower.py sends speeds on /cmd_vel; it stops at the goal, without a path, or when localization goes silent; in 80 random simulated drives all reached the goal, with the body at least 5 cm from a wall; in Webots it drove to the delivery station, home and back again, and stopped 8.7 cm from the last goal by a LiDAR fit |
 
 ## Next agreed direction
 
-1. Drive along the planned path.
+1. Run a delivery mission: pickup, delivery and home.
 2. Handle blocked paths and replan.
 
 Each implementation step remains learner-owned unless explicitly delegated.
@@ -59,7 +60,7 @@ Review important comments before committing. Commit after Adeel confirms underst
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
 | 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Educational heading fusion only |
 | 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and continuous localization |
-| 5 | Educational planning/tracking and Nav2 goal navigation | Path planning only |
+| 5 | Educational planning/tracking and Nav2 goal navigation | Path planning and path following |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Not started |
 | 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Not started |
 | 8 | Monitoring backend, dashboard and mission history | Not started |
@@ -95,4 +96,5 @@ Testing and documentation run throughout development rather than waiting until p
 - Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.
 - The fused heading is valid only while the robot is level; nothing detects tilt or a fall.
 - The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.
-- No warehouse navigation, mission manager or hardware deployment exists yet.
+- The follower cuts corners by up to about 13 cm in simulation, and random goals near walls can trigger the obstacle latch.
+- No replanning, mission manager or hardware deployment exists yet.

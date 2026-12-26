@@ -56,7 +56,8 @@ When you finish, press **Ctrl+C** in terminals 1 and 2.
 | Find the robot on the saved map | `./autonav locate` |
 | Follow the robot on the saved map | `./autonav localize` (not together with the mapper) |
 | Plan safe paths | `./autonav plan` (needs the localizer) |
-| Ask for a path to a place on the map | `./autonav goal 4.0 -1.75` |
+| Drive along each new path | `./autonav follow` (needs the planner) |
+| Plan a path to a place on the map; the robot drives there if `follow` is running | `./autonav goal 4.0 -1.75` |
 | See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
 | See what is running | `./autonav status` |
 
