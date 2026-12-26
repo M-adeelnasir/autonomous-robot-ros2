@@ -1,23 +1,19 @@
 # AutoNav roadmap
 
-Updated: 2026-12-26. This records the current learner-built implementation.
-Historical generated integration was removed deliberately and remains in Git history.
+Updated: 2026-12-26. This page lists what works today, the evidence for it, the known
+limitations and what comes next.
 
-Implementation evidence and learner understanding are tracked separately.
-A visual demonstration or one passing case does not establish accuracy or robustness.
+One passing test does not prove accuracy or robustness, so each row says what was checked.
 
 ## Current position
 
-Phases 1 and 2 overlap: the basic robot interface and motion/sensor prototype
-work from an installed ROS package, in a sensor-test scene and a small warehouse.
-The warehouse robot also has a LiDAR and a first occupancy-grid mapper,
-a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF for RViz and the mapper.
+In simulation, the robot maps a small warehouse, finds itself on the saved map, plans and
+follows paths, drives around new obstacles and completes a delivery mission.
 
 | Capability | Current implementation and evidence |
 |---|---|
-| Canonical workspace and Git | Ubuntu-24.04 WSL: /home/adeel/autonav_ws; existing history preserved |
 | Pioneer scene and Windows/Ubuntu connection | External controller connected; robot name and 32 ms timestep observed |
-| Velocity commands | /cmd_vel drives differential wheel rates; forward and turning behaviour reported by Adeel |
+| Velocity commands | /cmd_vel drives differential wheel rates; forward driving and turning tested in Webots |
 | Command timeout | Stale commands become zero velocity; evaluated in the stepping loop |
 | Encoder odometry | Pure Python WheelOdometry; baseline, straight travel, turning and changed-direction checks passed |
 | Pose/velocity reporting | /odom received; timestamps use Webots simulation time; covariance values remain uncalibrated assumptions |
@@ -26,12 +22,12 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Sonar filter | Pure Python five-sample median feeds the guard and /autonav/sonar/front_left_filtered; over 245 stationary samples its standard deviation was 0.026 m against 0.046 m raw |
 | Obstacle guard | Forward requests need a usable distance, the nearer of the filtered sonar and the LiDAR strip ahead; <= 0.35 m blocks forward motion but still allows turning, so the robot can drive around the obstacle; it replaced a latch that needed a restart, and the new rule has only been checked with a fake robot; the LiDAR was added after a slanted shelf gave no sonar echo and held the robot in the aisle; the same corner was then passed in Webots |
-| Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
+| Startup recipe | Source-path demo.launch.py starts controller and optional RViz; startup and shutdown tested; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
-| ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
+| ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; launched by name and driven in one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
 | Initial warehouse | warehouse.wbt: 6 x 5 m room, two shelves, 1.5 m aisle, named pickup and delivery stations; one aisle drive latched at odometry x = 4.319 m; pioneer_base.wbt remains the sensor-test scene |
 | LiDAR | 360 beams published on /scan about 10 times per simulated second, warehouse.wbt only; against the modelled walls and shelves the median beam error was 1.0 cm at the start pose and 1.7 cm after a 37 degree turn; mirroring the turned scan raised it to 1.43 m, so left and right are correct |
-| Occupancy grid | Pure Python log-odds grid and mapper.py build /map from /scan and TF; pure-logic checks passed; with a simulated robot and perfect odometry, 95% of occupied cells were within 2.5 cm of a modelled wall or shelf; Adeel reported testing it in Webots, the fused-pose row below gives the first measured Webots map |
+| Occupancy grid | Pure Python log-odds grid and mapper.py build /map from /scan and TF; pure-logic checks passed; with a simulated robot and perfect odometry, 95% of occupied cells were within 2.5 cm of a modelled wall or shelf; also run in Webots; the fused-pose row below gives the first measured Webots map |
 | Gyro | Turning rate published on /imu/data with a deliberate 0.005 rad/s bias, warehouse.wbt only; heading_compare.py measures the bias at rest and prints wheel and gyro headings; in one Webots run they read 305.26 and 304.46 degrees after a turn, while the uncorrected gyro drifted to 605.65; the fusion row below gives the check against the true heading |
 | Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
 | Fused pose in TF | fusion:=true lets fused_odometry.py publish odom -> base_link instead of the controller; after one 2.36 m drive and almost two turns a LiDAR fit put the heading error under 0.02 degrees (wheels only 1.22) and the position error near 1 cm; 806 of 811 occupied map cells were within 5 cm of a modelled wall or shelf |
@@ -46,12 +42,9 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Delivery mission | delivery_mission.py is a small state machine and mission_runner.py sends one goal at a time, waiting for the follower's answer on /drive_result; with a fake robot a full trip finished, and a blocked robot and a stopped localizer each ended the mission with the right reason; in Webots pickup, delivery and home took 106 s, and the robot stopped 4.9 cm from home by a LiDAR fit |
 | New obstacles | live_map.py compares LiDAR hits with the saved map and path_planner.py plans again when a new obstacle is within 0.35 m of the path ahead; it also uses unknown floor once the LiDAR sees it is free; in Webots, with a box in the aisle, the robot took a 6.8 m path around the shelf and finished the mission, and in another mission it planned again while driving; with a fake robot it refused to drive when the only known way was blocked |
 
-## Next agreed direction
+## Next step
 
 1. Choose the next feature: finding the robot without a starting guess, or a measured comparison with Nav2.
-
-Each implementation step remains learner-owned unless explicitly delegated.
-Review important comments before committing. Commit after Adeel confirms understanding.
 
 ## Full project direction
 
@@ -59,9 +52,9 @@ Review important comments before committing. Commit after Adeel confirms underst
 |---|---|---|
 | 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
-| 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Educational heading fusion only |
+| 3 | State estimation, wheel/IMU fusion, custom filters and comparison with robot_localization | Custom heading fusion only |
 | 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and continuous localization |
-| 5 | Educational planning/tracking and Nav2 goal navigation | Path planning and path following |
+| 5 | Custom planning/tracking and Nav2 goal navigation | Path planning and path following |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Replanning around new obstacles only |
 | 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Fixed pickup, delivery and home trip only |
 | 8 | Monitoring backend, dashboard and mission history | Not started |
