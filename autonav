@@ -18,6 +18,7 @@ Usage: ./autonav <command>
   back [seconds]      Terminal 3: drive backward  (default 5; it cannot see behind)
   turn [seconds]      Terminal 3: turn left       (default 10)
   save-map            Terminal 3: save the map to the maps folder
+  locate              Terminal 3: find the robot on the saved map
   status              Show which programs are running
   help                Show this list
 
@@ -93,6 +94,12 @@ save_map() {
   ros2 service call /autonav/save_map std_srvs/srv/Trigger
 }
 
+locate_robot() {
+  is_running robot_controller.py || fail "start the robot first: ./autonav robot"
+  load_workspace
+  exec ros2 run "$PACKAGE" locate_robot.py "$@"
+}
+
 show_status() {
   local program
   for program in robot_controller.py fused_odometry.py mapper.py; do
@@ -118,6 +125,7 @@ case "$command" in
   back) drive "${1:-5}" -0.15 0.0 ;;
   turn) drive "${1:-10}" 0.0 0.3 ;;
   save-map) save_map ;;
+  locate) locate_robot "$@" ;;
   status) show_status ;;
   help | -h | --help) show_help ;;
   *)

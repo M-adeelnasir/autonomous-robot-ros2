@@ -1,6 +1,6 @@
 # AutoNav roadmap
 
-Updated: 2026-12-24. This records the current learner-built implementation.
+Updated: 2026-12-26. This records the current learner-built implementation.
 Historical generated integration was removed deliberately and remains in Git history.
 
 Implementation evidence and learner understanding are tracked separately.
@@ -36,13 +36,15 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | Heading fusion | fused_odometry.py publishes /odom_fused: 0.9 gyro and 0.1 wheels per step, gyro only when they disagree by more than 0.1 rad/s; after one 536 degree turn on level ground the error against a LiDAR fit to the modelled walls was 0.03 degrees fused and 1.19 degrees wheels only |
 | Fused pose in TF | fusion:=true lets fused_odometry.py publish odom -> base_link instead of the controller; after one 2.36 m drive and almost two turns a LiDAR fit put the heading error under 0.02 degrees (wheels only 1.22) and the position error near 1 cm; 806 of 811 occupied map cells were within 5 cm of a modelled wall or shelf |
 | Saved map | The /autonav/save_map service writes maps/warehouse.pgm and .yaml in the ROS map format; in the first Webots save all 412 occupied pixels were within 5 cm of a modelled wall or shelf, but the robot had not moved, so 62 percent of the free floor was known |
-| Controller structure | The single controller script is split into robot_controller.py and small modules for hardware, ROS, commands, kinematics and sonar; in four fake-robot scenarios every message and motor command matched the old script; not yet run in Webots |
-| Run commands | The autonav script starts, drives and saves the map with short commands; tested with a fake robot, except back; docs/COMMANDS.md explains when to use each |
+| Controller structure | The single controller script is split into robot_controller.py and small modules for hardware, ROS, commands, kinematics and sonar; in four fake-robot scenarios every message and motor command matched the old script; it has since driven, mapped and turned in Webots |
+| Run commands | The autonav script starts, drives and saves the map with short commands; used in Webots for driving, turning, mapping and locating; back is untested; docs/COMMANDS.md explains when to use each |
+| Full warehouse map | maps/warehouse.pgm and .yaml from a drive through the aisle on 2026-12-25: all 823 occupied cells within 5 cm of a modelled wall or shelf, 92 percent of the free floor known; the areas behind both shelves are missing |
+| Finding the robot on the map | locate_robot.py matches one LiDAR scan to the saved map near a starting guess; in Webots, a guess 36 cm and 15 degrees wrong was corrected to about 4.5 cm and 0.1 degrees of the true pose |
 
 ## Next agreed direction
 
-1. Drive back through the aisle and save a full map.
-2. Find the robot's position on the saved map with the LiDAR (localization).
+1. Keep localization running while the robot drives, and publish map -> odom.
+2. Plan a path on the saved map.
 
 Each implementation step remains learner-owned unless explicitly delegated.
 Review important comments before committing. Commit after Adeel confirms understanding.
@@ -54,7 +56,7 @@ Review important comments before committing. Commit after Adeel confirms underst
 | 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
 | 3 | State estimation, wheel/IMU fusion, educational filters and comparison with robot_localization | Educational heading fusion only |
-| 4 | Occupancy grids, SLAM, saved maps and localization | First occupancy grid only |
+| 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and single-scan localization |
 | 5 | Educational planning/tracking and Nav2 goal navigation | Not started |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Not started |
 | 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Not started |
@@ -81,7 +83,9 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
-- Nothing loads a saved map yet.
+- Localization runs once per command and needs a starting guess within about 0.4 m and 20 degrees.
+- The warehouse looks the same when turned by 180 degrees, so a scan alone fits two opposite places.
+- Position accuracy on the map is limited to a few centimetres by the 5 cm cells.
 - The simulated gyro bias is constant; a real one changes slowly with time and temperature.
 - Fusion is off by default and needs warehouse.wbt, because the sensor-test world has no gyro.
 - Distance still comes only from the wheels, so a blocked or pushed robot gets a wrong position.
