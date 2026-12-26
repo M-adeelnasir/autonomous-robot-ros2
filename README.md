@@ -1,89 +1,151 @@
-# AutoNav: autonomous warehouse robot
+# Autonomous warehouse robot with ROS 2
 
-A simulated warehouse robot, built step by step with **ROS 2 Jazzy**, **Webots** and
-**Python**. The goal is a robot that maps a warehouse, finds its own position, plans
-paths and carries totes between a pickup and a delivery station.
+A simulated warehouse robot that maps a room with its LiDAR, finds its own position,
+plans safe paths, drives around new obstacles and carries out a delivery mission.
+Built with **ROS 2 Jazzy**, **Webots** and **Python**.
 
-The core algorithms (wheel odometry, heading fusion and occupancy-grid mapping) are
-written in plain Python, separate from ROS and Webots, so they are easy to read and test.
+The mapping, localization, planning and path-following algorithms are written from
+scratch in plain Python. They are separate from ROS and Webots, so each one can be read
+and tested on its own.
 
-## What works today
+![The simulated warehouse in Webots](docs/images/warehouse.png)
 
-- **Driving:** follows `/cmd_vel` speed requests, with speed limits and a command timeout
-- **Obstacle stop:** a filtered sonar and the LiDAR stop the robot before an obstacle
-- **Obstacle avoidance:** plans a new path when something not on the map blocks the way
-- **Wheel odometry:** position and heading from the wheel encoders
-- **Sensor fusion:** combines the wheels and a gyro, and ignores the wheels when they slip
-- **LiDAR mapping:** builds an occupancy grid from 360-beam scans
-- **Saved maps:** a ROS service writes the map as standard `.pgm` and `.yaml` files
-- **RViz:** shows the robot, LiDAR scan, coordinate frames and live map
+*The warehouse in Webots: two shelves, the pickup station (green), the delivery station
+(blue) and a red box for obstacle tests, parked outside the room.*
 
-**Planned next:** localization on a saved map, path planning, and delivery missions.
-The [roadmap](docs/ROADMAP.md) lists the full plan and the known limitations.
+## What it can do
+
+| Capability | How it works |
+|---|---|
+| Mapping | Builds an occupancy grid from 360-beam LiDAR scans |
+| Localization | Matches each LiDAR scan with the saved map to correct the odometry |
+| Sensor fusion | Combines the wheels with a gyro, and ignores the wheels when they slip |
+| Path planning | Finds the shortest grid path with A* that keeps 0.40 m from walls |
+| Path following | Steers along the path with pure pursuit |
+| Obstacle avoidance | Plans a new path when something not on the map blocks the way |
+| Delivery missions | Drives to pickup, delivery and home, and stops safely if a drive fails |
+| Safety stop | Blocks forward motion when the sonar or LiDAR sees something too close |
+
+## How the robot finds itself with LiDAR
+
+Wheel odometry gives a first guess of the position, but its small errors add up. The
+LiDAR measures real distances to the walls, and the saved map says where those walls
+are. Comparing the two corrects the guess.
+
+![Matching one LiDAR scan with the saved map](docs/images/localization-matching.png)
+
+1. **Measure.** Every beam gives an angle and a distance, so it becomes one dot around
+   the robot.
+2. **Score a guess.** Place the dots on the map as if the robot stood at the guessed
+   pose. The score is the average distance from each dot to its nearest wall.
+3. **Search.** Try many poses around the guess, keep the best one, then repeat with
+   smaller and smaller steps.
+
+While the robot drives, this runs again and again with new scans. Each scan moves the
+answer only 20% of the way, so one bad scan cannot make the robot jump. A scan that does
+not fit the map is ignored.
+
+![Position error with and without LiDAR correction](docs/images/localization-tracking.png)
+
+In this simulated 12 m drive the wheels measure 3% too much. On their own they end 33 cm
+away from the true position. With the LiDAR correction the error stays below 5 cm.
+
+[More about the localization code](src/autonav_simulation/localization/README.md)
+
+## Driving around new obstacles
+
+![A new path around a box in the aisle, shown in RViz](docs/images/obstacle-avoidance.png)
+
+*A test in RViz. Black is the saved map, red is the live LiDAR scan, pink marks things
+that are not on the map, and green is the planned path. A box blocks the aisle, so the
+robot goes around the shelf.*
+
+[More about the planner](src/autonav_simulation/planning/README.md)
 
 ## Measured results
 
-Each result comes from one simulated run, compared with the warehouse model.
+All results come from simulation. The Webots results are single runs.
 
-| What was measured | Result |
-|---|---|
-| Heading error after a 536° turn, wheels only | 1.19° |
-| Heading error after the same turn, wheels and gyro | 0.03° |
-| Occupied map cells within 5 cm of a real wall or shelf | 806 of 811 |
-| Median LiDAR beam error after a 37° turn | 1.7 cm |
+| What was measured | Where | Result |
+|---|---|---|
+| Correcting a start guess that was 36 cm and 15° wrong | Webots | About 4.5 cm and 0.1° from the true pose |
+| Full mission: pickup, delivery and home | Webots | 106 s, stopped 4.9 cm from home |
+| Box in the aisle during a mission | Webots | Took a 6.8 m path around the shelf |
+| Heading error after a 536° turn, wheels only | Webots | 1.19° |
+| The same turn, wheels and gyro | Webots | 0.03° |
+| Wall cells on the saved map within 5 cm of a real wall or shelf | Webots | 823 of 823 |
+| Random paths compared with an independent shortest-path search | Offline | 60 of 60 equally short |
+| Random drives that reached the goal | Offline | 80 of 80 |
 
-The simulated gyro has a constant bias, so a real robot would do worse.
+A real robot would do worse, because real sensors and floors are less perfect.
 
 ## How it fits together
 
-```text
-Webots robot <--> robot_controller --> /scan, /imu/data, /odom
-                                             |
-                      fused_odometry <-------+  (wheels + gyro)
-                             |               |
-                       robot position        |
-                             |               |
-                             +--> mapper <---+  (LiDAR)
-                                    |
-                                  /map --> RViz and saved map files
+```mermaid
+flowchart LR
+    webots[Webots robot] <--> controller[Robot controller]
+    controller -- wheels + gyro --> fusion[Sensor fusion]
+    controller -- LiDAR --> localizer[Localizer]
+    fusion -- odometry --> localizer
+    saved[(Saved map)] --> localizer
+    localizer -- map + position --> planner[Path planner]
+    controller -- LiDAR --> planner
+    mission[Delivery mission] -- goal --> planner
+    planner -- path --> follower[Path follower]
+    localizer -- position --> follower
+    follower -- speed --> controller
+    follower -- result --> mission
 ```
+
+The mapper is not in the picture. It runs once, before the other programs, to make the
+saved map.
 
 | Folder in `src/autonav_simulation` | What it holds |
 |---|---|
-| [`controllers/robot_controller`](src/autonav_simulation/controllers/robot_controller/README.md) | Drives the robot and publishes its sensors |
-| `estimation` | Gyro heading, wheel and gyro fusion |
+| [`controllers/robot_controller`](src/autonav_simulation/controllers/robot_controller/README.md) | Drives the robot, publishes its sensors and stops for obstacles |
+| `estimation` | Gyro heading, and wheel and gyro fusion |
 | [`mapping`](src/autonav_simulation/mapping/README.md) | Occupancy grid, mapper and map files |
-| `launch`, `rviz`, `urdf` | Startup, RViz view and robot description |
+| [`localization`](src/autonav_simulation/localization/README.md) | Scan matching and pose tracking on the saved map |
+| [`planning`](src/autonav_simulation/planning/README.md) | A* planner and live obstacle map |
+| `following` | Pure pursuit and the path follower |
+| `mission` | Delivery trip and its runner |
+| `launch`, `rviz`, `urdf` | Startup, RViz views and robot description |
 | `worlds`, `protos` | Webots warehouse and Pioneer 3-DX model |
 
 ## Run it
 
 The project is developed with Webots R2025a on Windows and ROS 2 Jazzy on Ubuntu 24.04
-in WSL2. It also needs the `webots_ros2_driver` package.
+in WSL2. It also needs the `webots_ros2_driver` package. Other setups are untested.
 
 ```bash
-git clone https://github.com/M-adeelnasir/autonav-amr.git ~/autonav_ws
+git clone https://github.com/M-adeelnasir/autonomous-robot-ros2.git ~/autonav_ws
 cd ~/autonav_ws
 ./autonav build
 ```
 
-Open `src/autonav_simulation/worlds/warehouse.wbt` in Webots and press **Real-time**. Then:
+Open `src/autonav_simulation/worlds/warehouse.wbt` in Webots and press **Real-time**.
+Then start each program in its own terminal:
 
 ```bash
-./autonav robot        # Terminal 1: robot, sensor fusion and RViz
-./autonav mapper       # Terminal 2: start building a map
-./autonav forward 10   # Terminal 3: drive forward for 10 seconds
-./autonav save-map     # Terminal 3: save the map
+./autonav robot      # Terminal 1: robot and sensor fusion; wait for "You can drive now."
+./autonav localize   # Terminal 2: find the robot on the saved map
+./autonav plan       # Terminal 3: plan paths
+./autonav follow     # Terminal 4: drive along each new path
+./autonav view       # Terminal 5: show the map, path and robot in RViz
+./autonav mission    # Terminal 6: pickup, delivery and home
 ```
 
-The [command guide](docs/COMMANDS.md) explains when to use each command and what to do
-if something goes wrong.
+The repository already includes a saved map. The [command guide](docs/COMMANDS.md) shows
+how to make a new one, and what to do if something goes wrong.
 
-## More to read
+## Known limits
 
-- [Roadmap, evidence and limitations](docs/ROADMAP.md)
-- [Learning log](docs/LEARNING_LOG.md)
-- [How the mapping algorithm works](src/autonav_simulation/mapping/README.md)
+- The robot needs a rough starting position, within about 0.4 m and 20°.
+- New obstacles are treated as standing still.
+- Nothing has been tested on a real robot yet.
+
+The [roadmap](docs/ROADMAP.md) lists all known limits, the evidence behind each result
+and what comes next.
 
 ## Credits
 

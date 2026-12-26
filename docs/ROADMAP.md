@@ -88,7 +88,7 @@ Testing and documentation run throughout development rather than waiting until p
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
 - Localization needs a starting guess within about 0.4 m and 20 degrees; it cannot find a lost robot.
-- Planned paths follow grid cells, so they have sharp corners, and unknown floor behind the shelves is never used.
+- Planned paths follow grid cells, so they have sharp corners, and unknown floor behind the shelves is used only after the LiDAR has seen that it is free.
 - New obstacles within 0.15 m of a saved wall are ignored, and so is anything the LiDAR's height misses.
 - If the aisle is blocked before the robot has seen the floor behind the shelves, the planner finds no path.
 - Obstacles are treated as standing still; nothing predicts where a moving one will go.
