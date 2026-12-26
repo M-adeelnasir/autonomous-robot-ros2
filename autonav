@@ -20,6 +20,9 @@ Usage: ./autonav <command>
   save-map            Terminal 3: save the map to the maps folder
   locate              Terminal 3: find the robot on the saved map
   localize            Terminal 2: follow the robot on the saved map (not with mapper)
+  plan                Terminal 3: plan safe paths (needs localize)
+  goal <x> <y>        Terminal 4: ask for a path to this place on the map [m]
+  view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
 
@@ -113,9 +116,37 @@ start_localizer() {
   exec ros2 run "$PACKAGE" localizer.py --ros-args "$@"
 }
 
+start_planner() {
+  is_running path_planner.py &&
+    fail "the planner is already running. Press Ctrl+C in its terminal first."
+  is_running localizer.py || fail "start the localizer first: ./autonav localize"
+  load_workspace
+  exec ros2 run "$PACKAGE" path_planner.py --ros-args "$@"
+}
+
+send_goal() {
+  local number='^-?[0-9]+([.][0-9]+)?$'
+  [[ "$1" =~ $number && "$2" =~ $number ]] ||
+    fail "give x and y in metres, for example: ./autonav goal 4.0 -1.75"
+  is_running path_planner.py || fail "start the planner first: ./autonav plan"
+  load_ros
+  ros2 topic pub --once -w 1 /goal_pose geometry_msgs/msg/PoseStamped \
+    "{header: {frame_id: map}, pose: {position: {x: $1, y: $2}, orientation: {w: 1.0}}}" \
+    > /dev/null
+  echo "Goal sent. See the planner's terminal and RViz."
+}
+
+open_view() {
+  # This view uses the map frame, which only the localizer provides.
+  is_running localizer.py || fail "start the localizer first: ./autonav localize"
+  load_ros
+  exec rviz2 -d "$WORKSPACE/src/$PACKAGE/rviz/navigation.rviz" \
+    --ros-args -r __node:=autonav_view -p use_sim_time:=true
+}
+
 show_status() {
   local program
-  for program in robot_controller.py fused_odometry.py mapper.py localizer.py; do
+  for program in robot_controller.py fused_odometry.py mapper.py localizer.py path_planner.py; do
     if is_running "$program"; then
       echo "running      $program"
     else
@@ -140,6 +171,9 @@ case "$command" in
   save-map) save_map ;;
   locate) locate_robot "$@" ;;
   localize) start_localizer "$@" ;;
+  plan) start_planner "$@" ;;
+  goal) send_goal "$@" ;;
+  view) open_view ;;
   status) show_status ;;
   help | -h | --help) show_help ;;
   *)

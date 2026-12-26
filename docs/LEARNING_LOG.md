@@ -32,7 +32,8 @@ and diagnoses. Do not infer independent mastery from generated code or successfu
 | Map files and ROS services | Learner added map saving from supplied code, met the missing-build mistake and saved a first map | Explained and practiced; commit requested by Adeel on 2026-12-24 |
 | Scan matching and localization | Adeel added the saved-map reader, scan matcher and locator from supplied code, ran both in Webots and worked through each function up to find_pose | Explained and practiced; commit requested by Adeel on 2026-12-26 |
 | Continuous localization and map -> odom | Adeel added the pose tracker and localizer from supplied code and ran them in Webots with a wrong start, a drive and a turn | Practiced; commit requested by Adeel on 2026-12-26 |
-| SLAM and planning | Future project topics | Not implemented |
+| Safety gap and A* path planning | Adeel added the planner from supplied code, ran both goals in Webots and saw the path in RViz | Practiced; commit requested by Adeel on 2026-12-26 |
+| SLAM and path following | Future project topics | Not implemented |
 
 ## Verified checkpoint evidence
 
