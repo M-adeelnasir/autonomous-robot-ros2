@@ -8,6 +8,7 @@ import math
 import rclpy
 
 from differential_drive import WHEEL_RADIUS_M, WHEEL_SEPARATION_M, to_wheel_speeds
+from lidar_scan import nearest_ahead_m
 from motion_guard import ForwardObstacleGuard
 from odometry import WheelOdometry
 from pioneer_hardware import PioneerHardware
@@ -19,6 +20,13 @@ from velocity_command import VelocityCommand
 SCAN_PUBLISH_STEPS = 3
 
 REPORT_PERIOD_S = 1.0
+
+# The LiDAR checks a strip this far to each side of straight ahead. It is narrower
+# than the robot, so shelves beside a planned path do not cause false stops.
+HALF_WIDTH_M = 0.12
+
+# The sonar sits this far in front of the LiDAR, so both measure from one place.
+SONAR_AHEAD_OF_LIDAR_M = 0.164
 
 
 class RobotController:
@@ -34,6 +42,9 @@ class RobotController:
 
         # Five samples at 32 ms reject single outliers but add about 64 ms of delay.
         self.sonar_filter = SonarMedianFilter(window_size=5)
+
+        # Unknown until the first scan arrives.
+        self.lidar_ahead_m = float("nan")
 
         self.odometry = WheelOdometry(WHEEL_RADIUS_M, WHEEL_SEPARATION_M)
         self.last_odometry_time_s = None
@@ -52,14 +63,20 @@ class RobotController:
             sonar_m = self.hardware.read_sonar_m()
             filtered_sonar_m = self.sonar_filter.update(sonar_m)
 
-            self.drive(filtered_sonar_m)
+            self.drive(self.obstacle_distance_m(filtered_sonar_m))
             self.publish_sensors(sonar_m, filtered_sonar_m)
             self.update_odometry()
 
-    def drive(self, filtered_sonar_m: float) -> None:
+    def obstacle_distance_m(self, filtered_sonar_m: float) -> float:
+        # A slanted wall sends no sonar echo back, but the LiDAR still sees it.
+        if math.isnan(filtered_sonar_m):
+            return filtered_sonar_m
+        return min(filtered_sonar_m, self.lidar_ahead_m)
+
+    def drive(self, obstacle_m: float) -> None:
         # The guard has the last word before a speed reaches the wheels.
         v, w = self.command.current()
-        v, w, reason = self.guard.apply(v, w, filtered_sonar_m)
+        v, w, reason = self.guard.apply(v, w, obstacle_m)
 
         # Log changes only, rather than the same message every step.
         if reason != self.last_guard_reason:
@@ -79,7 +96,10 @@ class RobotController:
 
         if self.hardware.has_lidar and self.step_count % SCAN_PUBLISH_STEPS == 0:
             period_s = SCAN_PUBLISH_STEPS * self.hardware.time_step_ms / 1000.0
-            self.node.publish_scan(now_s, self.hardware.read_scan(), period_s)
+            scan = self.hardware.read_scan()
+            self.node.publish_scan(now_s, scan, period_s)
+            ahead_m = nearest_ahead_m(scan, HALF_WIDTH_M)
+            self.lidar_ahead_m = ahead_m - SONAR_AHEAD_OF_LIDAR_M
 
     def update_odometry(self) -> None:
         now_s = self.hardware.time_s

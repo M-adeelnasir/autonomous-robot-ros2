@@ -10,7 +10,7 @@ written in plain Python, separate from ROS and Webots, so they are easy to read 
 ## What works today
 
 - **Driving:** follows `/cmd_vel` speed requests, with speed limits and a command timeout
-- **Obstacle stop:** a filtered sonar stops the robot before an obstacle
+- **Obstacle stop:** a filtered sonar and the LiDAR stop the robot before an obstacle
 - **Wheel odometry:** position and heading from the wheel encoders
 - **Sensor fusion:** combines the wheels and a gyro, and ignores the wheels when they slip
 - **LiDAR mapping:** builds an occupancy grid from 360-beam scans

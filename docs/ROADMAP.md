@@ -25,7 +25,7 @@ a gyro and a fused wheel/gyro heading. The fused pose can place the robot in TF 
 | RViz | Saved labelled frames and schematic URDF RobotModel from /robot_description; screenshot showed status OK; the front marker has its own fixed-joint link so RViz can draw it orange (colour not yet confirmed by screenshot) |
 | Front-left sonar | so3 response converted to Range metres; known obstacle yielded readings around 0.75 m |
 | Sonar filter | Pure Python five-sample median feeds the guard and /autonav/sonar/front_left_filtered; over 245 stationary samples its standard deviation was 0.026 m against 0.046 m raw |
-| Obstacle guard | Forward requests require usable sonar; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation |
+| Obstacle guard | Forward requests need a usable distance, the nearer of the filtered sonar and the LiDAR strip ahead; <= 0.35 m latches all motion off; pure-logic checks passed and Adeel reported a physical stop in simulation; the LiDAR was added after a slanted shelf gave no sonar echo and held the robot in the aisle; the same corner was then passed in Webots |
 | Startup recipe | Source-path demo.launch.py starts controller and optional RViz; Adeel reported startup/shutdown working; ROS --show-args check passed |
 | Startup configuration | stop_distance_m launch argument sets a read-only ROS parameter (default 0.35 m); 0.50 m reached the controller at startup; pure-logic checks passed at both thresholds; one approach at 0.50 m logged a latched stop at odometry x = 0.160 m |
 | ROS package installation | autonav_simulation builds with ament_cmake and installs its files under share/; Adeel launched it by name and drove one approach test; robot_state_publisher supplies the URDF on /robot_description, so no absolute home path remains |
@@ -76,11 +76,11 @@ Testing and documentation run throughout development rather than waiting until p
   One filtered approach has been measured; the spread of stopping positions is only simulated.
 - Odometry assumes rolling without slip; trajectory error against simulation ground truth is unmeasured.
 - The sonar model uses one ray angled 10 degrees left; it does not cover the robot footprint.
-- An unavailable sonar holds forward motion. Before latching, reverse and rotation-only commands pass through.
+- A sonar error, or no usable distance from either sensor, holds forward motion. Before latching, reverse and rotation-only commands pass through.
 - An obstacle latch blocks all motion until controller restart; recovery is not implemented.
 - Command timeout and obstacle guard run in the same controller loop; no independent stopping system exists.
 - The URDF is a schematic visual body, not calibrated robot geometry.
-- The LiDAR does not feed the obstacle guard, which still uses only the sonar.
+- The guard's LiDAR strip is 0.24 m wide, narrower than the robot, so an obstacle that only touches a side can be missed.
 - LiDAR beams that graze shelf corners can be metres off, because a tiny angle change decides what they hit.
 - The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.

@@ -34,3 +34,19 @@ def to_ros_scan(
     ranges = list(reversed(webots_ranges))
 
     return ranges, angle_min, angle_max, increment
+
+
+def nearest_ahead_m(scan: LidarScan, half_width_m: float) -> float:
+    # Distance from the LiDAR to the nearest thing in the strip straight ahead.
+    # Infinity means that no beam hit anything there.
+    nearest = float("inf")
+    for index, distance in enumerate(scan.ranges):
+        if not math.isfinite(distance) or distance < scan.range_min_m:
+            continue
+
+        angle = scan.angle_min_rad + index * scan.angle_increment_rad
+        forward = distance * math.cos(angle)
+        side = distance * math.sin(angle)
+        if forward > 0.0 and abs(side) <= half_width_m:
+            nearest = min(nearest, forward)
+    return nearest
