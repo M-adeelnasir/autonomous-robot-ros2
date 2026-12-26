@@ -82,7 +82,7 @@ A real robot would do worse, because real sensors and floors are less perfect.
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TD
     webots[Webots robot] <--> controller[Robot controller]
     controller -- wheels + gyro --> fusion[Sensor fusion]
     controller -- LiDAR --> localizer[Localizer]
