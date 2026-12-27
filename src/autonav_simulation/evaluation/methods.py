@@ -24,9 +24,9 @@ STILL_TURN_RAD_S = 0.001
 # EKF, first P: the robot starts at home, within about 2 cm, 2 cm and 2 degrees.
 FIRST_P = np.diag([0.02**2, 0.02**2, math.radians(2.0) ** 2])
 
-# EKF, Q: doubt that driving adds. The "turns" recording gave values ten times smaller;
-# the extra room is for wheels that slip or push against something.
-Q_POSITION = 2e-3  # [m^2] for each metre: about 4.5 cm after 1 m
+# EKF, Q: doubt that driving adds. A normal drive needs much less for the position;
+# the extra room is for wheels that slip, see hard_tests.py.
+Q_POSITION = 3e-2  # [m^2] for each metre: about 17 cm after 1 m
 Q_HEADING = 1e-4  # [rad^2] for each metre: about 0.6 degrees after 1 m
 Q_TURN = 1e-4  # [rad^2] for each radian turned
 

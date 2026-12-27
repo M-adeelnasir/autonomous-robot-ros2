@@ -94,12 +94,29 @@ added errors: distances 3% too long, false turning and random noise.
 | Wheels only | 24.2 cm | 2.7 cm | No |
 | Wheels and gyro | 8.1 cm | 2.6 cm | No |
 | Scan matching | 1.9 cm | 2.4 cm | No |
-| Extended Kalman filter | 1.8 cm | 2.2 cm | No |
-| Particle filter | 2.0 cm | 2.4 cm | Found in 20 of 20 tries |
+| Extended Kalman filter | 1.9 cm | 2.2 cm | No |
+| Particle filter | 1.8 cm | 2.2 cm | Found in 20 of 20 tries |
 
 With a known start, the three LiDAR methods are equally good within the limits of this
 test: all share an offset of about 2 cm between the saved map and the true position. The
 particle filter is the only one that can find a lost robot.
+
+### When something goes wrong
+
+The same 12 m mission, now with extra problems. The numbers are average / worst error.
+
+| Problem | Scan matching | Kalman filter | Particle filter |
+|---|---|---|---|
+| Wheels spin and report twice the distance, 3 x 0.5 m | 2.2 / 7 cm | 1.9 / 4 cm | 2.0 / 8 cm |
+| The robot slides and the wheels report nothing, 3 x 0.5 m | 2.3 / 8 cm | 3.3 / 28 cm | 4.8 / 52 cm |
+| LiDAR noise of 5 cm | 1.9 / 4 cm | 1.9 / 5 cm | 1.7 / 3 cm |
+| LiDAR noise and 30% blocked beams | 3.6 / 11 cm | 2.5 / 9 cm | 1.6 / 4 cm |
+| Start wrong by 0.6 m and 30° | 8 of 8 corrected | 8 of 8 | 4 of 8 |
+| Start wrong by 1.5 m and 90° | 0 of 8 | 0 of 8 | 0 of 8, but 8 of 8 when it starts as lost |
+
+Both filters add doubt for every metre the wheels report. When the robot slides and the
+wheels report nothing, they add none, so they trust a wrong position for a while. All
+methods were correct again by the end of the drive. These are tests on one recorded drive.
 
 ### Which method to use when
 
@@ -108,9 +125,9 @@ particle filter is the only one that can find a lost robot.
 | The start is known | Scan matching or Kalman filter | Both are about 2 cm off, and one good guess is enough |
 | The robot must report how sure it is | Kalman filter | Its covariance matrix gives the doubt as numbers |
 | The start is unknown | Particle filter | It needs no starting guess |
+| Many LiDAR beams are blocked | Particle filter | It averages many guesses, so a few bad scans matter less |
+| The robot is pushed or slides | Scan matching | It always searches around its last position |
 | Two places look the same | Particle filter | In theory it keeps both until the LiDAR sees a difference; not tested yet |
-
-Slipping wheels, a noisy LiDAR and a wrong starting guess have not been compared yet.
 
 ## Driving around new obstacles
 

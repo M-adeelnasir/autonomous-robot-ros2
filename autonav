@@ -35,6 +35,7 @@ Usage: ./autonav <command>
                       THE ROBOT DRIVES as soon as it starts.
   record <name>       Terminal 6: save a drive with the true position (needs robot)
   compare [name]      Test every localization method on one recording, or on all
+  hard-tests [name]   The same with slipping wheels, a noisy LiDAR and wrong starts
   test                Check the EKF and particle filter; needs no Webots or robot
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
@@ -221,6 +222,13 @@ compare_methods() {
   exec ros2 run "$PACKAGE" compare_methods.py "$WORKSPACE/maps" "${files[@]}"
 }
 
+hard_tests() {
+  local file="$WORKSPACE/recordings/${1:-mission}.jsonl"
+  [ -f "$file" ] || fail "no such recording. Make one with: ./autonav record <name>"
+  load_workspace
+  exec ros2 run "$PACKAGE" hard_tests.py "$WORKSPACE/maps" "$file"
+}
+
 run_tests() {
   python3 -m pytest -q -p no:cacheprovider "$WORKSPACE/src/$PACKAGE/test" "$@"
 }
@@ -268,6 +276,7 @@ case "$command" in
   mission) start_mission "$@" ;;
   record) record_drive "${1:-}" ;;
   compare) compare_methods "$@" ;;
+  hard-tests) hard_tests "$@" ;;
   test) run_tests "$@" ;;
   view) open_view ;;
   status) show_status ;;

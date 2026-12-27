@@ -10,7 +10,7 @@ from saved_map import MAX_DISTANCE_M, SavedMap
 from scan_matcher import Pose
 
 # Size of the random mistakes, as variances like Q in the EKF: more driving, more doubt.
-Q_DISTANCE = 2e-3  # [m^2] for each metre: about 4.5 cm after 1 m
+Q_DISTANCE = 3e-2  # [m^2] for each metre: about 17 cm after 1 m, in case the wheels slip
 Q_HEADING = 1e-4  # [rad^2] for each metre: about 0.6 degrees after 1 m
 Q_TURN = 1e-3  # [rad^2] for each radian turned: about 1.8 degrees
 Q_SLIDE = 2e-4  # [m^2] for each radian turned: wheels slide about 1.4 cm

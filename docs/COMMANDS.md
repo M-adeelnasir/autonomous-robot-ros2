@@ -82,6 +82,13 @@ Each recording is tested twice: as recorded, and with worse wheels, because the 
 Webots are almost perfect and real ones are not. The wheel errors are chosen values at the
 top of `evaluation/drive_recording.py`.
 
+The hard tests add slipping wheels, a noisy LiDAR and wrong starting positions to one
+recording. They keep the processor busy for about five minutes:
+
+```bash
+./autonav hard-tests mission1
+```
+
 ## Watch the particle filter find the robot
 
 Open `distribution_center.wbt` in Webots and press Real-time. Type
@@ -123,6 +130,7 @@ is. Without `lost`, the robot must start at home, as for `localize`.
 | Record a drive with the true position | `./autonav record <name>` (needs the robot) |
 | Test the localization methods on recordings | `./autonav compare` |
 | See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
+| Test the methods when something goes wrong | `./autonav hard-tests <name>` |
 | Check the EKF and particle filter code | `./autonav test` (needs `python3-pytest`) |
 | See what is running | `./autonav status` |
 

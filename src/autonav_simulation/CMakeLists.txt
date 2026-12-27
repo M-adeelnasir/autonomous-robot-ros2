@@ -28,6 +28,7 @@ install(
            estimation/ekf.py estimation/particle_filter.py
            evaluation/record_drive.py evaluation/drive_recording.py
            evaluation/compare_methods.py evaluation/methods.py
+           evaluation/hard_tests.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
