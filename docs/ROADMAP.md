@@ -1,6 +1,6 @@
 # AutoNav roadmap
 
-Updated: 2026-12-26. This page lists what works today, the evidence for it, the known
+Updated: 2026-12-27. This page lists what works today, the evidence for it, the known
 limitations and what comes next.
 
 One passing test does not prove accuracy or robustness, so each row says what was checked.
@@ -43,10 +43,12 @@ follows paths, drives around new obstacles and completes a delivery mission.
 | New obstacles | live_map.py compares LiDAR hits with the saved map and path_planner.py plans again when a new obstacle is within 0.35 m of the path ahead; it also uses unknown floor once the LiDAR sees it is free; in Webots, with a box in the aisle, the robot took a 6.8 m path around the shelf and finished the mission, and in another mission it planned again while driving; with a fake robot it refused to drive when the only known way was blocked |
 | Localization test | record_drive.py saves the sensors with the true position from Webots, and compare_methods.py replays the same drive through every method; on a recorded 12.1 m mission scan matching was off by 1.9 cm on average; with chosen wheel errors added, wheels only averaged 24.2 cm, wheels and gyro 8.1 cm and scan matching still 1.9 cm |
 | Extended Kalman filter | ekf.py predicts with wheels and gyro and corrects with scan matching; only replayed on recorded drives, not yet run on the robot; with worse wheels it averaged 1.8 cm on the mission and 2.2 cm on the turns, against 1.9 and 2.4 cm for scan matching; both share an offset of about 2 cm in x between the saved map and the true position |
+| Particle filter | particle_filter.py moves, weighs and resamples many guesses, and particle_localizer.py runs it live and shows them in RViz; on the recorded drives it averaged 1.9 to 2.4 cm, about the same as scan matching and the EKF; with an unknown start and worse wheels it found the robot in 20 of 20 tries on two recordings; live in Webots it found a robot that was not at home while it turned, 2.5 cm from the true position after a short drive, and with a known start it drove 2 m to a goal; it has not been tested in warehouse.wbt, whose two ends look the same |
 
 ## Next step
 
-1. Choose the next feature: finding the robot without a starting guess, or a measured comparison with Nav2.
+1. Compare the three methods on recovery from wheel slip, sensor noise and a wrong start.
+2. Use the best one on the robot and show the results in the README.
 
 ## Full project direction
 
@@ -54,7 +56,7 @@ follows paths, drives around new obstacles and completes a delivery mission.
 |---|---|---|
 | 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
-| 3 | State estimation, wheel/IMU fusion, custom filters and comparison with robot_localization | Custom heading fusion only |
+| 3 | State estimation, wheel/IMU fusion, custom filters and comparison with robot_localization | Heading fusion and particle filter on the robot; EKF on recorded drives only |
 | 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and continuous localization |
 | 5 | Custom planning/tracking and Nav2 goal navigation | Path planning and path following |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Replanning around new obstacles only |
@@ -82,7 +84,8 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
-- Localization needs a starting guess within about 0.4 m and 20 degrees; it cannot find a lost robot.
+- Scan matching and the EKF need a starting guess within about 0.4 m and 20 degrees; only the particle filter can find a lost robot.
+- Once the particle filter has found the robot, it cannot find it again if somebody moves it; restart it with `particles lost`.
 - Planned paths follow grid cells, so they have sharp corners, and unknown floor behind the shelves is used only after the LiDAR has seen that it is free.
 - New obstacles within 0.15 m of a saved wall are ignored, and so is anything the LiDAR's height misses.
 - If the aisle is blocked before the robot has seen the floor behind the shelves, the planner finds no path.
@@ -96,4 +99,5 @@ Testing and documentation run throughout development rather than waiting until p
 - The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.
 - The follower cuts corners by up to about 13 cm in simulation, and random goals near walls can make the guard hold the robot.
 - A mission has fixed stops and gives up at the first failure; stopping it does not cancel the drive in progress.
+- Only the EKF and the particle filter have automatic tests in the repository.
 - No hardware deployment exists yet.

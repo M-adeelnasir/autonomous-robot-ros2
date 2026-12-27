@@ -168,6 +168,40 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /odom_fused
       Value: true
+    # Every yellow arrow is one guess of the particle filter, from particle_localizer.py.
+    - Alpha: 0.8
+      Arrow Length: 0.15
+      Class: rviz_default_plugins/PoseArray
+      Color: 255; 220; 0
+      Enabled: true
+      Name: Particles
+      Shape: Arrow (Flat)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /particles
+      Value: true
+    # Blue arrow: where Webots says the robot really is, to check the filter by eye.
+    # The programs that localize the robot never read it.
+    - Alpha: 1
+      Class: rviz_default_plugins/Pose
+      Color: 40; 140; 255
+      Enabled: true
+      Head Length: 0.15
+      Head Radius: 0.12
+      Name: TruePosition
+      Shaft Length: 0.35
+      Shaft Radius: 0.05
+      Shape: Arrow
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /ground_truth
+      Value: true
     # Obstacles that are not on the saved map, from path_planner.py. In the costmap
     # colours, 0 is invisible, so only the obstacles are drawn.
     - Alpha: 0.9

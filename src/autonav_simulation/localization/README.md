@@ -11,9 +11,10 @@ comparing LiDAR scans with a saved map.
 | `scan_matcher.py` | Finds the pose where one scan fits the map best |
 | `pose_tracker.py` | Keeps the pose correct while the robot drives |
 | `localizer.py` | ROS program that follows the robot all the time |
+| `particle_localizer.py` | The same with the particle filter from `estimation/particle_filter.py`; it can find a lost robot |
 | `locate_robot.py` | ROS program that finds the robot once, from a guess that is wrong on purpose |
 
-Only the last two files use ROS.
+Only the last three files use ROS.
 
 ## Step 1: how far is each cell from a wall?
 

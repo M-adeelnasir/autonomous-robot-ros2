@@ -82,6 +82,25 @@ Each recording is tested twice: as recorded, and with worse wheels, because the 
 Webots are almost perfect and real ones are not. The wheel errors are chosen values at the
 top of `evaluation/drive_recording.py`.
 
+## Watch the particle filter find the robot
+
+Open `distribution_center.wbt` in Webots and press Real-time. Type
+`export AUTONAV_MAP=distribution_center` in every terminal first.
+
+```bash
+./autonav robot            # Terminal 1
+./autonav particles lost   # Terminal 2: guesses everywhere on the map
+./autonav view             # Terminal 3: every yellow arrow is one guess
+./autonav turn 14          # Terminal 4: the robot looks around and the guesses close in
+```
+
+The blue arrow is the true position from Webots. The filter never reads it. Until the
+filter is sure, RViz draws a white robot at the origin and shows errors for the robot,
+because nobody knows yet where it is. RViz shows 2000 of the 10000 guesses.
+
+To see it again, press Ctrl+C in terminal 2 and start it again. The robot can stay where it
+is. Without `lost`, the robot must start at home, as for `localize`.
+
 ## Which command do I need?
 
 | I want to... | Command |
@@ -95,6 +114,8 @@ top of `evaluation/drive_recording.py`.
 | Save the map | `./autonav save-map` |
 | Find the robot on the saved map | `./autonav locate` |
 | Follow the robot on the saved map | `./autonav localize` (not together with the mapper) |
+| Follow the robot with the particle filter | `./autonav particles` (instead of `localize`) |
+| Find a robot that does not know where it is | `./autonav particles lost` |
 | Plan safe paths | `./autonav plan` (needs the localizer) |
 | Drive along each new path | `./autonav follow` (needs the planner) |
 | Plan a path to a place on the map; the robot drives there if `follow` is running | `./autonav goal 4.0 -1.75` |
@@ -102,7 +123,7 @@ top of `evaluation/drive_recording.py`.
 | Record a drive with the true position | `./autonav record <name>` (needs the robot) |
 | Test the localization methods on recordings | `./autonav compare` |
 | See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
-| Check the filters | `./autonav test` (needs `python3-pytest`) |
+| Check the EKF and particle filter code | `./autonav test` (needs `python3-pytest`) |
 | See what is running | `./autonav status` |
 
 **Be careful with `back`:** the robot has no safety stop behind it and can climb

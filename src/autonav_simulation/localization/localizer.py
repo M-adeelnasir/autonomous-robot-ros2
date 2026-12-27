@@ -110,12 +110,21 @@ class Localizer(Node):
         # Real time is fine here, because it only slows down the printing.
         if time.monotonic() >= self.next_report_s:
             self.next_report_s = time.monotonic() + REPORT_PERIOD_S
-            note = "" if accepted else " | NO MATCH, using odometry only"
-            print(
-                f"Odometry {describe(odometry)} | On map {describe(pose)} | "
-                f"miss={miss_m * 100:.1f} cm{note}",
-                flush=True,
-            )
+            self.report(odometry, pose, miss_m, accepted)
+
+    def report(
+        self,
+        odometry: tuple[float, float, float],
+        pose: tuple[float, float, float],
+        miss_m: float,
+        accepted: bool,
+    ) -> None:
+        note = "" if accepted else " | NO MATCH, using odometry only"
+        print(
+            f"Odometry {describe(odometry)} | On map {describe(pose)} | "
+            f"miss={miss_m * 100:.1f} cm{note}",
+            flush=True,
+        )
 
     def publish_correction(self, scan: LaserScan) -> None:
         x_m, y_m, heading = self.tracker.correction

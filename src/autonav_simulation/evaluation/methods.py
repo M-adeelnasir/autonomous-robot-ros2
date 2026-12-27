@@ -12,6 +12,7 @@ from drive_recording import DriveStep
 from ekf import correct, motion_noise, predict
 from gyro_heading import GyroHeading
 from heading_fusion import HeadingFusion
+from particle_filter import FEW, ParticleFilter, spread_around
 from pose_tracker import MAX_MISS_M, PoseTracker, add_poses
 from saved_map import SavedMap
 from scan_matcher import Pose, find_pose
@@ -131,9 +132,29 @@ class Ekf:
             self.state, self.P = correct(self.state, self.P, np.array(z), R)
 
 
+class Particles:
+    # Wheels and gyro move 500 guesses; the LiDAR decides which ones survive.
+    def __init__(self, saved_map: SavedMap, start: Pose) -> None:
+        # The fixed seed gives the same random numbers, so the same result, every time.
+        rng = np.random.default_rng(1)
+        self.filter = ParticleFilter(saved_map, spread_around(start, FEW, rng), rng)
+        self.odometry = WheelsAndGyro(saved_map, start)
+
+    @property
+    def pose(self) -> Pose:
+        return self.filter.pose
+
+    def move(self, step: DriveStep) -> None:
+        self.filter.move(step.forward_m, self.odometry.turn(step))
+
+    def see(self, points: list[tuple[float, float]]) -> None:
+        self.filter.see(points)
+
+
 METHODS = {
     "wheels only": WheelsOnly,
     "wheels + gyro": WheelsAndGyro,
     "scan matching": ScanMatching,
     "EKF": Ekf,
+    "particle filter": Particles,
 }

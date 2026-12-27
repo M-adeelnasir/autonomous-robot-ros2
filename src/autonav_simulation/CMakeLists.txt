@@ -19,13 +19,13 @@ install(
            mapping/map_file.py
            localization/locate_robot.py localization/scan_matcher.py
            localization/saved_map.py localization/pose_tracker.py
-           localization/localizer.py
+           localization/localizer.py localization/particle_localizer.py
            following/path_follower.py following/pure_pursuit.py
            mission/mission_runner.py mission/delivery_mission.py
            planning/path_planner.py planning/grid_planner.py planning/live_map.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py
-           estimation/ekf.py
+           estimation/ekf.py estimation/particle_filter.py
            evaluation/record_drive.py evaluation/drive_recording.py
            evaluation/compare_methods.py evaluation/methods.py
   DESTINATION lib/${PROJECT_NAME}
