@@ -6,16 +6,34 @@
 
 import math
 
+import numpy as np
+
 from drive_recording import DriveStep
+from ekf import correct, motion_noise, predict
 from gyro_heading import GyroHeading
 from heading_fusion import HeadingFusion
-from pose_tracker import PoseTracker, add_poses
+from pose_tracker import MAX_MISS_M, PoseTracker, add_poses
 from saved_map import SavedMap
-from scan_matcher import Pose
+from scan_matcher import Pose, find_pose
 
 # Below these wheel speeds the robot counts as still, as in fused_odometry.py.
 STILL_SPEED_M_S = 0.001
 STILL_TURN_RAD_S = 0.001
+
+# EKF, first P: the robot starts at home, within about 2 cm, 2 cm and 2 degrees.
+FIRST_P = np.diag([0.02**2, 0.02**2, math.radians(2.0) ** 2])
+
+# EKF, Q: doubt that driving adds. The "turns" recording gave values ten times smaller;
+# the extra room is for wheels that slip or push against something.
+Q_POSITION = 2e-3  # [m^2] for each metre: about 4.5 cm after 1 m
+Q_HEADING = 1e-4  # [rad^2] for each metre: about 0.6 degrees after 1 m
+Q_TURN = 1e-4  # [rad^2] for each radian turned
+
+# EKF, R: doubt of one scan match. Measured on the same recording: 2 cm, 2 cm and 0.003 rad.
+# Scans that follow each other make the same mistake, because the map has 5 cm cells. Ten of
+# them are therefore not ten separate opinions, so each one counts for a tenth.
+R = 10.0 * np.diag([0.02**2, 0.02**2, 0.003**2])
+
 
 def drive_on(pose: Pose, forward_m: float, turn_rad: float) -> Pose:
     # The heading halfway through the turn is the best direction for a small step.
@@ -84,8 +102,38 @@ class ScanMatching:
         self.tracker.update(points, self.odometry.pose)
 
 
+class Ekf:
+    # Wheels and gyro predict the pose; scan matching corrects it.
+    def __init__(self, saved_map: SavedMap, start: Pose) -> None:
+        self.saved_map = saved_map
+        self.odometry = WheelsAndGyro(saved_map, start)
+        self.state = np.array(start)
+        self.P = FIRST_P
+
+    @property
+    def pose(self) -> Pose:
+        # Plain numbers: the map search is twice as slow with numpy ones.
+        return tuple(self.state.tolist())
+
+    def move(self, step: DriveStep) -> None:
+        turn = self.odometry.turn(step)
+        Q = motion_noise(step.forward_m, turn, Q_POSITION, Q_HEADING, Q_TURN)
+        self.state, self.P = predict(self.state, self.P, step.forward_m, turn, Q)
+
+    def see(self, points: list[tuple[float, float]]) -> None:
+        # The prediction is also the starting guess for the search on the map.
+        if not points:
+            return
+        z, miss_m = find_pose(self.saved_map, points, self.pose)
+
+        # A scan that does not fit the map says nothing useful, so only predict.
+        if miss_m <= MAX_MISS_M:
+            self.state, self.P = correct(self.state, self.P, np.array(z), R)
+
+
 METHODS = {
     "wheels only": WheelsOnly,
     "wheels + gyro": WheelsAndGyro,
     "scan matching": ScanMatching,
+    "EKF": Ekf,
 }

@@ -33,6 +33,7 @@ Usage: ./autonav <command>
                       THE ROBOT DRIVES as soon as it starts.
   record <name>       Terminal 6: save a drive with the true position (needs robot)
   compare [name]      Test every localization method on one recording, or on all
+  test                Check the filters; needs no Webots or robot
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
@@ -201,6 +202,10 @@ compare_methods() {
   exec ros2 run "$PACKAGE" compare_methods.py "$WORKSPACE/maps" "${files[@]}"
 }
 
+run_tests() {
+  python3 -m pytest -q -p no:cacheprovider "$WORKSPACE/src/$PACKAGE/test" "$@"
+}
+
 open_view() {
   # This view uses the map frame, which only the localizer provides.
   is_running localizer.py || fail "start the localizer first: ./autonav localize"
@@ -243,6 +248,7 @@ case "$command" in
   mission) start_mission "$@" ;;
   record) record_drive "${1:-}" ;;
   compare) compare_methods "$@" ;;
+  test) run_tests "$@" ;;
   view) open_view ;;
   status) show_status ;;
   help | -h | --help) show_help ;;

@@ -102,6 +102,7 @@ top of `evaluation/drive_recording.py`.
 | Record a drive with the true position | `./autonav record <name>` (needs the robot) |
 | Test the localization methods on recordings | `./autonav compare` |
 | See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
+| Check the filters | `./autonav test` (needs `python3-pytest`) |
 | See what is running | `./autonav status` |
 
 **Be careful with `back`:** the robot has no safety stop behind it and can climb

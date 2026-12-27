@@ -25,6 +25,7 @@ install(
            planning/path_planner.py planning/grid_planner.py planning/live_map.py
            estimation/heading_compare.py estimation/gyro_heading.py
            estimation/fused_odometry.py estimation/heading_fusion.py
+           estimation/ekf.py
            evaluation/record_drive.py evaluation/drive_recording.py
            evaluation/compare_methods.py evaluation/methods.py
   DESTINATION lib/${PROJECT_NAME}
