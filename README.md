@@ -8,10 +8,11 @@ The mapping, localization, planning and path-following algorithms, including an 
 Kalman filter and a particle filter, are written from scratch in Python. They are separate
 from ROS and Webots, so each one can be read and tested on its own.
 
-![The simulated warehouse in Webots](docs/images/warehouse.png)
+![The simulated distribution centre in Webots](docs/images/distribution-center.jpg)
 
-*The warehouse in Webots: two shelves, the pickup station (green), the delivery station
-(blue) and a red box for obstacle tests, parked outside the room.*
+*The distribution centre in Webots: storage racks, a packing area, a conveyor and a
+loading door. The robot starts at home, next to its charger. The red box, parked outside
+the hall, is for obstacle tests.*
 
 ## What it can do
 
@@ -26,6 +27,21 @@ from ROS and Webots, so each one can be read and tested on its own.
 | Obstacle avoidance | Plans a new path when something not on the map blocks the way |
 | Delivery missions | Drives to pickup, delivery and home, and stops safely if a drive fails |
 | Safety stop | Blocks forward motion when the sonar or LiDAR sees something too close |
+
+## Two simulated worlds
+
+| World | What it is for |
+|---|---|
+| [`warehouse.wbt`](src/autonav_simulation/worlds/warehouse.wbt) | A simple 6 x 5 m room with two shelves, used for the first tests |
+| [`distribution_center.wbt`](src/autonav_simulation/worlds/distribution_center.wbt) | A realistic 8.2 x 6.8 m hall, used to compare the localization methods |
+
+The two ends of the distribution centre look different to the LiDAR, so a lost robot can
+find its place. It also has a sensor for the true position, which is used only to score
+the methods. Each world has its own saved map.
+
+![The simple warehouse](docs/images/warehouse.png)
+
+*The simple warehouse, with its pickup station (green) and delivery station (blue).*
 
 ## How the robot finds itself with LiDAR
 
@@ -84,6 +100,17 @@ added errors: distances 3% too long, false turning and random noise.
 With a known start, the three LiDAR methods are equally good within the limits of this
 test: all share an offset of about 2 cm between the saved map and the true position. The
 particle filter is the only one that can find a lost robot.
+
+### Which method to use when
+
+| Situation | Best choice | Why |
+|---|---|---|
+| The start is known | Scan matching or Kalman filter | Both are about 2 cm off, and one good guess is enough |
+| The robot must report how sure it is | Kalman filter | Its covariance matrix gives the doubt as numbers |
+| The start is unknown | Particle filter | It needs no starting guess |
+| Two places look the same | Particle filter | In theory it keeps both until the LiDAR sees a difference; not tested yet |
+
+Slipping wheels, a noisy LiDAR and a wrong starting guess have not been compared yet.
 
 ## Driving around new obstacles
 
@@ -174,8 +201,12 @@ To watch the particle filter find a lost robot, follow
 [these four commands](docs/COMMANDS.md#watch-the-particle-filter-find-the-robot). The
 filter tests need no simulator: `./autonav test`.
 
-The repository already includes a saved map of each warehouse. The [command guide](docs/COMMANDS.md) shows
-how to make a new one, and what to do if something goes wrong.
+For the distribution centre, open `distribution_center.wbt` instead and type
+`export AUTONAV_MAP=distribution_center` in every terminal first.
+
+The repository already includes a saved map of each world. The
+[command guide](docs/COMMANDS.md) shows how to make a new one, and what to do if something
+goes wrong.
 
 ## Known limits
 
