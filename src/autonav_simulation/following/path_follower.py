@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Drives the robot along each new path on /plan by sending speeds on /cmd_vel.
 # It needs the localizer, and it stops the robot when the robot's place is unknown.
+# When the localizer says that the robot is lost, it turns on the spot to look around.
 # The guard in the robot controller still has the last word.
 
 import math
@@ -12,7 +13,7 @@ from nav_msgs.msg import Path
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from pure_pursuit import PurePursuit
@@ -24,6 +25,13 @@ POSITION_TIMEOUT_S = 1.0
 STUCK_TIMEOUT_S = 5.0
 MOVED_M = 0.05
 MOVED_RAD = 0.1
+
+# The localizer needs longer for a scan while it searches the whole map.
+LOST_TIMEOUT_S = 3.0
+
+# A lost robot turns at this speed, for at most this long (about two and a half turns).
+LOOK_AROUND_RAD_S = 0.4
+LOOK_AROUND_S = 40.0
 
 # Sent on /drive_result at the goal; any other text says why the drive stopped.
 GOAL_REACHED = "Goal reached."
@@ -37,6 +45,9 @@ class PathFollower(Node):
         self.last_new_position_s = 0.0
         self.last_place = None
         self.last_moved_s = 0.0
+        self.is_lost = False
+        self.last_lost_s = 0.0
+        self.look_until_s = None
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -46,6 +57,7 @@ class PathFollower(Node):
         # Only paths sent from now on count, so starting this program never
         # makes the robot drive an old path.
         self.create_subscription(Path, "/plan", self.on_path, 10)
+        self.create_subscription(Bool, "/robot_lost", self.on_lost, 10)
 
         # The robot stops by itself after 0.5 s without a new speed.
         self.create_timer(0.1, self.drive)
@@ -62,7 +74,34 @@ class PathFollower(Node):
         self.last_new_position_s = time.monotonic()
         self.get_logger().info("New path: driving.")
 
+    def on_lost(self, message: Bool) -> None:
+        self.is_lost = message.data
+        self.last_lost_s = time.monotonic()
+
+    def look_around(self) -> bool:
+        # True while the robot is lost. An old message does not count, because then
+        # the localizer has stopped and turning would not help.
+        now_s = time.monotonic()
+        if not self.is_lost or now_s - self.last_lost_s > LOST_TIMEOUT_S:
+            if self.look_until_s is not None:
+                self.look_until_s = None
+                self.send(0.0, 0.0)
+                if not self.is_lost:
+                    self.get_logger().info("The robot knows its place. Send a goal.")
+            return False
+
+        if self.look_until_s is None:
+            self.look_until_s = now_s + LOOK_AROUND_S
+            if self.pursuit is not None:
+                self.stop("The robot is lost.")
+            self.get_logger().info("The robot is lost: turning to look around.")
+        if now_s < self.look_until_s:
+            self.send(0.0, LOOK_AROUND_RAD_S)
+        return True
+
     def drive(self) -> None:
+        if self.look_around():
+            return
         if self.pursuit is None:
             return
 

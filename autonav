@@ -24,7 +24,7 @@ Usage: ./autonav <command>
   turn [seconds]      Terminal 3: turn left       (default 10)
   save-map            Terminal 3: save the map to the maps folder
   locate              Terminal 3: find the robot on the saved map
-  localize            Terminal 2: follow the robot on the saved map (not with mapper)
+  localize [lost]     Terminal 2: find and follow the robot on the saved map (not with mapper)
   particles [lost]    Terminal 2: the same with the particle filter; see its guesses
                       with view. With "lost" it must find the robot by itself.
   plan                Terminal 3: plan safe paths (needs localize)
@@ -36,7 +36,7 @@ Usage: ./autonav <command>
   record <name>       Terminal 6: save a drive with the true position (needs robot)
   compare [name]      Test every localization method on one recording, or on all
   hard-tests [name]   The same with slipping wheels, a noisy LiDAR and wrong starts
-  test                Check the EKF and particle filter; needs no Webots or robot
+  test                Check the filters and finding a moved robot; needs no Webots or robot
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
@@ -141,8 +141,14 @@ need_map() {
 
 start_localizer() {
   # The first argument is the program: scan matching or the particle filter.
+  # "lost" means that it does not know the start and must search first.
   local program="$1"
   shift
+  local lost=false
+  if [ "${1:-}" = "lost" ]; then
+    lost=true
+    shift
+  fi
   # The mapper and the localizer both publish /map, so only one may run.
   is_running mapper.py &&
     fail "the mapper is running. Press Ctrl+C in its terminal first."
@@ -150,17 +156,8 @@ start_localizer() {
     fail "a localizer is already running. Press Ctrl+C in its terminal first."
   need_map
   load_workspace
-  exec ros2 run "$PACKAGE" "$program" --ros-args -p map_file:="$MAP_FILE" "$@"
-}
-
-start_particles() {
-  # Works like localize, but shows its guesses and can also find a lost robot.
-  local lost=false
-  if [ "${1:-}" = "lost" ]; then
-    lost=true
-    shift
-  fi
-  start_localizer particle_localizer.py -p lost:="$lost" "$@"
+  exec ros2 run "$PACKAGE" "$program" --ros-args -p map_file:="$MAP_FILE" \
+    -p lost:="$lost" "$@"
 }
 
 start_planner() {
@@ -269,7 +266,7 @@ case "$command" in
   save-map) save_map ;;
   locate) locate_robot "$@" ;;
   localize) start_localizer localizer.py "$@" ;;
-  particles) start_particles "$@" ;;
+  particles) start_localizer particle_localizer.py "$@" ;;
   plan) start_planner "$@" ;;
   goal) send_goal "$@" ;;
   follow) start_follower "$@" ;;

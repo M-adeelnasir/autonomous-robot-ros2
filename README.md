@@ -21,6 +21,7 @@ the hall, is for obstacle tests.*
 | Mapping | Builds an occupancy grid from 360-beam LiDAR scans |
 | Localization | Matches each LiDAR scan with the saved map to correct the odometry |
 | Finding a lost robot | A particle filter tests 10,000 guesses against the LiDAR until they agree on one place |
+| Recovering from being moved | Notices within seconds that the LiDAR no longer fits the map, stops, turns on the spot and finds its new place |
 | Sensor fusion | Combines the wheels with a gyro, and ignores the wheels when they slip |
 | Path planning | Finds the shortest grid path with A* that keeps 0.40 m from walls |
 | Path following | Steers along the path with pure pursuit |
@@ -83,6 +84,28 @@ never reads. The robot model waits at the origin, in white, until the filter is 
 
 [More about the filters](src/autonav_simulation/estimation/README.md)
 
+### When somebody moves the robot
+
+If somebody carries the robot away, its wheels do not turn, so odometry notices nothing.
+The LiDAR does, because it suddenly sees other walls. The robot therefore uses two
+methods: the particle filter **finds** it, and scan matching **follows** it.
+
+```mermaid
+flowchart LR
+    follow[Follow with scan matching] -- 2 s of scans that do not fit the map --> search[Stop, turn and search the whole map]
+    search -- the guesses agree --> check{Does the scan fit there?}
+    check -- yes --> follow
+    check -- no --> search
+```
+
+| Test | Result |
+|---|---|
+| Moved at 30 different moments of a recorded mission | Found again 30 of 30 times, after 10 s on average and 21 s at most |
+| 30% of the LiDAR beams blocked, robot not moved | No false alarm |
+| Carried away twice while running live in Webots | Found both times, about 2 cm from the true position |
+
+[How it works, step by step](src/autonav_simulation/localization/README.md#step-5-notice-when-somebody-moved-the-robot)
+
 ## Comparing three localization methods
 
 The same recorded drives are replayed through every method and scored against the true
@@ -113,10 +136,15 @@ The same 12 m mission, now with extra problems. The numbers are average / worst 
 | LiDAR noise and 30% blocked beams | 3.6 / 11 cm | 2.5 / 9 cm | 1.6 / 4 cm |
 | Start wrong by 0.6 m and 30° | 8 of 8 corrected | 8 of 8 | 4 of 8 |
 | Start wrong by 1.5 m and 90° | 0 of 8 | 0 of 8 | 0 of 8, but 8 of 8 when it starts as lost |
+| Robot carried to another place | 0 of 8 found again | 0 of 8 | 0 of 8 |
 
 Both filters add doubt for every metre the wheels report. When the robot slides and the
 wheels report nothing, they add none, so they trust a wrong position for a while. All
 methods were correct again by the end of the drive. These are tests on one recorded drive.
+
+The robot itself uses scan matching together with the particle filter, as described
+[above](#when-somebody-moves-the-robot). That found the carried robot in 8 of 8 tries, after
+6 to 15 seconds.
 
 ### Which method to use when
 
@@ -169,7 +197,7 @@ flowchart TD
     controller -- LiDAR --> planner
     mission[Delivery mission] -- goal --> planner
     planner -- path --> follower[Path follower]
-    localizer -- position --> follower
+    localizer -- position, or lost --> follower
     follower -- speed --> controller
     follower -- result --> mission
 ```
@@ -189,7 +217,7 @@ saved map.
 | `mission` | Delivery trip and its runner |
 | `launch`, `rviz`, `urdf` | Startup, RViz views and robot description |
 | `worlds`, `protos` | Webots worlds, warehouse objects and Pioneer 3-DX model |
-| `test` | Tests of the two filters |
+| `test` | Tests of the two filters and of finding a moved robot |
 
 ## Run it
 
@@ -214,12 +242,16 @@ Then start each program in its own terminal:
 ./autonav mission    # Terminal 6: pickup, delivery and home
 ```
 
-To watch the particle filter find a lost robot, follow
-[these four commands](docs/COMMANDS.md#watch-the-particle-filter-find-the-robot). The
-filter tests need no simulator: `./autonav test`.
-
 For the distribution centre, open `distribution_center.wbt` instead and type
-`export AUTONAV_MAP=distribution_center` in every terminal first.
+`export AUTONAV_MAP=distribution_center` in every terminal first. There you can also:
+
+- start the robot without telling it where it is: `./autonav localize lost`
+- [carry the robot away](docs/COMMANDS.md#carry-the-robot-away-while-it-drives) and see it
+  find itself again
+- [watch the particle filter](docs/COMMANDS.md#watch-the-particle-filter-find-the-robot)
+  find a lost robot
+
+The tests need no simulator: `./autonav test`.
 
 The repository already includes a saved map of each world. The
 [command guide](docs/COMMANDS.md) shows how to make a new one, and what to do if something
@@ -227,8 +259,10 @@ goes wrong.
 
 ## Known limits
 
-- Scan matching, the default, needs a rough starting position, within about 0.4 m and 20°.
-- The particle filter cannot recover by itself if the robot is moved after it was found.
+- `localize` first assumes that the robot starts at home. If that is wrong, it has to notice
+  it and search.
+- A robot that was moved drives on for about 2 s before it notices, and it forgets its goal.
+- `warehouse.wbt` looks the same from both ends, so a lost robot can choose the wrong one.
 - The extended Kalman filter has only run on recorded drives.
 - New obstacles are treated as standing still.
 - Nothing has been tested on a real robot yet.

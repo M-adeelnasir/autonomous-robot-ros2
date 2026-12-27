@@ -20,6 +20,7 @@ install(
            localization/locate_robot.py localization/scan_matcher.py
            localization/saved_map.py localization/pose_tracker.py
            localization/localizer.py localization/particle_localizer.py
+           localization/particle_tracker.py localization/find_and_follow.py
            following/path_follower.py following/pure_pursuit.py
            mission/mission_runner.py mission/delivery_mission.py
            planning/path_planner.py planning/grid_planner.py planning/live_map.py

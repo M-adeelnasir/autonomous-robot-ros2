@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Tests the localization methods when something goes wrong: slipping wheels, a noisy LiDAR
-# and a wrong start. The problems are added to one recorded drive, so every method meets
+# Tests the localization methods when something goes wrong: slipping wheels, a noisy LiDAR,
+# a wrong start and a kidnapped robot. The problems are added to one recorded drive, so every method meets
 # exactly the same ones. It needs neither Webots nor a running robot.
 # Usage: hard_tests.py <maps folder> <recording.jsonl>
 
@@ -16,8 +16,10 @@ import numpy as np
 
 from compare_methods import CLOSE_M, average, test_method
 from drive_recording import DriveRecording, DriveStep, load_recording, with_worse_wheels
-from methods import METHODS, Particles
+from find_and_follow import FindAndFollow
+from methods import METHODS, Particles, WheelsAndGyro
 from particle_filter import MANY, ParticleFilter, spread_everywhere
+from pose_tracker import add_poses
 from saved_map import SavedMap
 from scan_matcher import Pose
 
@@ -38,6 +40,21 @@ WRONG_STARTS = ((0.3, 10.0), (0.6, 30.0), (1.5, 90.0))
 DIRECTIONS = 8
 START_SECONDS = 20.0
 
+# Kidnapping: cut a piece out of the drive, or go back in it. The robot is suddenly
+# somewhere else, and its wheels do not know. From and to, as parts of the whole drive.
+KIDNAPS = (
+    (0.15, 0.45),
+    (0.15, 0.70),
+    (0.30, 0.55),
+    (0.30, 0.10),
+    (0.50, 0.15),
+    (0.50, 0.75),
+    (0.70, 0.35),
+    (0.70, 0.10),
+)
+SECONDS_BEFORE = 5.0
+SECONDS_AFTER = 30.0
+
 # Each random problem is tried this often, with other random numbers.
 TRIES = 3
 
@@ -53,6 +70,23 @@ class LostParticles(Particles):
         self.filter = ParticleFilter(
             saved_map, spread_everywhere(saved_map, MANY, rng), rng
         )
+
+
+class FindFollow:
+    # What localizer.py does on the robot: search when lost, scan matching otherwise.
+    def __init__(self, saved_map: SavedMap, start: Pose) -> None:
+        self.odometry = WheelsAndGyro(saved_map, (0.0, 0.0, 0.0))
+        self.tracker = FindAndFollow(saved_map, start, seed=1)
+
+    @property
+    def pose(self) -> Pose:
+        return add_poses(self.tracker.correction, self.odometry.pose)
+
+    def move(self, step: DriveStep) -> None:
+        self.odometry.move(step)
+
+    def see(self, points: list[tuple[float, float]]) -> None:
+        self.tracker.update(points, self.odometry.pose)
 
 
 TESTED = {
@@ -149,6 +183,41 @@ def try_start(
     return errors_m[-1] < CLOSE_M and errors_deg[-1] < CLOSE_DEG
 
 
+def cut(steps: list[DriveStep], start: int, seconds: float) -> list[DriveStep]:
+    end = start
+    while end < len(steps) and seconds > 0.0:
+        seconds -= steps[end].elapsed_s
+        end += 1
+    return steps[start:end]
+
+
+def try_kidnap(
+    path: Path, maps_dir: Path, method_class, kidnap: tuple[float, float]
+) -> float | None:
+    # Seconds until the method is right for the rest of the drive; None means never.
+    recording, saved_map = load(path, maps_dir)
+    steps = recording.steps
+    taken, dropped = (round(part * len(steps)) for part in kidnap)
+    first = taken - len(cut(steps[taken::-1], 0, SECONDS_BEFORE))
+    before = steps[first:taken]
+    after = cut(steps, dropped, SECONDS_AFTER)
+
+    method = method_class(saved_map, before[0].truth)
+    errors_m, errors_deg, _ = test_method(method, replace(recording, steps=before + after))
+
+    # There is one error for each scan. Look back from the end to the last wrong one.
+    scan_steps = [index for index, step in enumerate(after) if step.points is not None]
+    errors = list(zip(errors_m, errors_deg))[-len(scan_steps) :]
+    right_from = len(errors)
+    while right_from > 0 and (
+        errors[right_from - 1][0] < CLOSE_M and errors[right_from - 1][1] < CLOSE_DEG
+    ):
+        right_from -= 1
+    if right_from == len(errors):
+        return None
+    return sum(step.elapsed_s for step in after[: scan_steps[right_from]])
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         sys.exit("Usage: hard_tests.py <maps folder> <recording.jsonl>")
@@ -176,6 +245,12 @@ def main() -> None:
             for name, method in starters.items()
         }
 
+        kidnaps = {
+            name: [pool.submit(try_kidnap, path, maps_dir, method, k) for k in KIDNAPS]
+            for name, method in {**starters, "find and follow": FindFollow}.items()
+            if method is not LostParticles
+        }
+
         for problem in PROBLEMS:
             print(f"\n{problem}\n{'method':<20} {'average':>10} {'worst':>10} {'at end':>10}")
             for name in TESTED:
@@ -192,6 +267,13 @@ def main() -> None:
         for name in starters:
             counts = [sum(t.result() for t in starts[wrong, name]) for wrong in WRONG_STARTS]
             print(f"{name:<20}" + "".join(f"{c:>12} of {DIRECTIONS}" for c in counts), flush=True)
+
+        print(f"\nkidnapped robot: right again within {SECONDS_AFTER:.0f} s of driving")
+        for name, tests in kidnaps.items():
+            times = [test.result() for test in tests]
+            found = [seconds for seconds in times if seconds is not None]
+            note = f", after {min(found):.0f} to {max(found):.0f} s" if found else ""
+            print(f"{name:<20} {len(found)} of {len(times)}{note}", flush=True)
 
 
 if __name__ == "__main__":

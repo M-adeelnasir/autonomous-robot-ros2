@@ -1,27 +1,35 @@
 #!/usr/bin/env python3
 # Follows the robot on the saved map while it drives.
 # Publishes the saved map on /map and the odometry correction as map -> odom in TF.
+# When somebody moves the robot, it searches the whole map for it, see find_and_follow.py.
+# With lost:=true it does not know the start and searches first.
 # Do not run the mapper at the same time, because it also publishes /map.
 
 import math
 import time
 from pathlib import Path
 
+import numpy as np
 import rclpy
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import Pose as PoseMessage
+from geometry_msgs.msg import PoseArray, TransformStamped
 from nav_msgs.msg import OccupancyGrid
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformBroadcaster, TransformListener
 
-from pose_tracker import PoseTracker
+from find_and_follow import FindAndFollow
 from saved_map import SavedMap
 from scan_matcher import scan_to_points
 
 REPORT_PERIOD_S = 1.0
+
+# RViz gets at most this many arrows, because drawing all 10000 would be slow.
+SHOWN = 2000
 
 
 def describe(pose: tuple[float, float, float]) -> str:
@@ -44,7 +52,10 @@ class Localizer(Node):
         x_m, y_m, degrees = self.declare_parameter(
             "start_correction", [0.0, 0.0, 0.0]
         ).value
-        self.tracker = PoseTracker(self.saved_map, (x_m, y_m, math.radians(degrees)))
+        self.start = (x_m, y_m, math.radians(degrees))
+        self.lost = self.declare_parameter("lost", False).value
+        self.tracker = self.make_tracker()
+        self.was_lost = False
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -54,12 +65,17 @@ class Localizer(Node):
         map_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.map_publisher = self.create_publisher(OccupancyGrid, "/map", map_qos)
         self.publish_map()
+        self.particle_publisher = self.create_publisher(PoseArray, "/particles", 10)
+        self.lost_publisher = self.create_publisher(Bool, "/robot_lost", 10)
 
         self.scan = None
         self.next_report_s = 0.0
         self.create_subscription(LaserScan, "/scan", self.on_scan, 10)
         self.create_timer(0.05, self.use_scan)
         self.get_logger().info(f"Loaded {map_file}; waiting for scans.")
+
+    def make_tracker(self) -> FindAndFollow:
+        return FindAndFollow(self.saved_map, self.start, self.lost)
 
     def publish_map(self) -> None:
         message = OccupancyGrid()
@@ -105,7 +121,9 @@ class Localizer(Node):
             scan.range_max,
         )
         pose, miss_m, accepted = self.tracker.update(points, odometry)
-        self.publish_correction(scan)
+        if not rclpy.ok():  # Ctrl+C was pressed during the search
+            return
+        self.publish_place(scan)
 
         # Real time is fine here, because it only slows down the printing.
         if time.monotonic() >= self.next_report_s:
@@ -119,12 +137,53 @@ class Localizer(Node):
         miss_m: float,
         accepted: bool,
     ) -> None:
+        if self.tracker.is_lost:
+            particles = self.tracker.searcher.filter
+            print(
+                f"LOST, searching | {len(particles.particles)} guesses, spread "
+                f"{particles.spread_m:4.2f} m",
+                flush=True,
+            )
+            return
         note = "" if accepted else " | NO MATCH, using odometry only"
         print(
             f"Odometry {describe(odometry)} | On map {describe(pose)} | "
             f"miss={miss_m * 100:.1f} cm{note}",
             flush=True,
         )
+
+    def publish_place(self, scan: LaserScan) -> None:
+        # A lost robot sends no position, so nothing can drive by a wrong one. The path
+        # follower hears that it is lost and turns it, so that it can look around.
+        is_lost = self.tracker.is_lost
+        self.lost_publisher.publish(Bool(data=is_lost))
+        if is_lost:
+            self.publish_particles(scan, self.tracker.searcher.filter.particles)
+        else:
+            self.publish_correction(scan)
+
+        if is_lost != self.was_lost:
+            if is_lost:
+                print("LOST: searching the whole map. The robot must turn to look around.", flush=True)
+            else:
+                print("FOUND: following the robot again.", flush=True)
+                self.publish_particles(scan, np.empty((0, 3)))  # clears them in RViz
+        self.was_lost = is_lost
+
+    def publish_particles(self, scan: LaserScan, particles: np.ndarray) -> None:
+        step = max(1, math.ceil(len(particles) / SHOWN))
+
+        message = PoseArray()
+        message.header.stamp = scan.header.stamp
+        message.header.frame_id = "map"
+        for x_m, y_m, heading in particles[::step].tolist():
+            pose = PoseMessage()
+            pose.position.x = x_m
+            pose.position.y = y_m
+            pose.orientation.z = math.sin(heading / 2.0)
+            pose.orientation.w = math.cos(heading / 2.0)
+            message.poses.append(pose)
+        self.particle_publisher.publish(message)
 
     def publish_correction(self, scan: LaserScan) -> None:
         x_m, y_m, heading = self.tracker.correction

@@ -45,11 +45,11 @@ follows paths, drives around new obstacles and completes a delivery mission.
 | Extended Kalman filter | ekf.py predicts with wheels and gyro and corrects with scan matching; only replayed on recorded drives, not yet run on the robot; with worse wheels it averaged 1.9 cm on the mission and 2.2 cm on the turns, against 1.9 and 2.4 cm for scan matching; both share an offset of about 2 cm in x between the saved map and the true position |
 | Particle filter | particle_filter.py moves, weighs and resamples many guesses, and particle_localizer.py runs it live and shows them in RViz; on the recorded drives it averaged 1.8 to 2.2 cm, about the same as scan matching and the EKF; with an unknown start and worse wheels it found the robot in 20 of 20 tries on two recordings; live in Webots it found a robot that was not at home while it turned, 2.5 cm from the true position after a short drive, and with a known start it drove 2 m to a goal; it has not been tested in warehouse.wbt, whose two ends look the same |
 | Hard localization tests | hard_tests.py adds slipping wheels, LiDAR noise, blocked beams and wrong starts to one recorded mission; no method wins everywhere: scan matching is best when the robot slides (2.3 cm average against 3.3 cm for the EKF and 4.8 cm for the particle filter), the particle filter is best with 30% blocked beams (1.6 against 2.5 and 3.6 cm), and only a particle filter that starts as lost survives a start wrong by 1.5 m and 90 degrees; the doubt per metre in both filters was raised after the first run on the same recording; the new value is not yet tested live in Webots |
+| Find, follow and search again | find_and_follow.py follows with scan matching and searches with the particle filter when 20 scans in a row miss the walls by more than 15 cm; on a recorded mission it was right again after 30 of 30 simulated kidnappings, in 10 s on average and 21 s at most, with no false alarm when 30% of the beams were blocked; live in Webots the robot was carried away twice, stopped or turned by itself, was found about 2 cm from the true position and then reached a new goal; not tested in warehouse.wbt |
 
 ## Next step
 
-1. Choose the localization method for the robot from the hard tests.
-2. Test it live in Webots, with the new doubt values.
+1. Correct the map while mapping, so that odometry drift no longer bends it (SLAM).
 
 ## Full project direction
 
@@ -85,8 +85,9 @@ Testing and documentation run throughout development rather than waiting until p
 - The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
-- Scan matching and the EKF need a starting guess within about 0.4 m and 20 degrees; only the particle filter can find a lost robot.
-- Once the particle filter has found the robot, it cannot find it again if somebody moves it; restart it with `particles lost`.
+- Scan matching and the EKF need a starting guess within about 0.4 m and 20 degrees; only the particle filter can find a lost robot, and `localize` starts it when the scans do not fit.
+- `particles` cannot find the robot again if somebody moves it; `localize` can.
+- A moved robot drives on with a wrong position for about 2 s before it notices, and the mission or goal is given up.
 - Planned paths follow grid cells, so they have sharp corners, and unknown floor behind the shelves is used only after the LiDAR has seen that it is free.
 - New obstacles within 0.15 m of a saved wall are ignored, and so is anything the LiDAR's height misses.
 - If the aisle is blocked before the robot has seen the floor behind the shelves, the planner finds no path.

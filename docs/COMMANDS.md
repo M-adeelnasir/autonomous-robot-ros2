@@ -89,6 +89,23 @@ recording. They keep the processor busy for about five minutes:
 ./autonav hard-tests mission1
 ```
 
+## Carry the robot away while it drives
+
+Open `distribution_center.wbt`, press Real-time, and type
+`export AUTONAV_MAP=distribution_center` in every terminal first.
+
+```bash
+./autonav robot      # Terminal 1
+./autonav localize   # Terminal 2
+./autonav plan       # Terminal 3
+./autonav follow     # Terminal 4: also turns a lost robot, so that it can look around
+./autonav view       # Terminal 5: shows the guesses while it searches
+```
+
+In Webots, click the robot, hold Shift and drag it with the left mouse button to another
+free place. After about 2 s Terminal 2 says `LOST`, the robot turns on the spot, and
+Terminal 2 says `FOUND`. It has forgotten its goal, so send a new one.
+
 ## Watch the particle filter find the robot
 
 Open `distribution_center.wbt` in Webots and press Real-time. Type
@@ -121,8 +138,9 @@ is. Without `lost`, the robot must start at home, as for `localize`.
 | Save the map | `./autonav save-map` |
 | Find the robot on the saved map | `./autonav locate` |
 | Follow the robot on the saved map | `./autonav localize` (not together with the mapper) |
-| Follow the robot with the particle filter | `./autonav particles` (instead of `localize`) |
-| Find a robot that does not know where it is | `./autonav particles lost` |
+| Start without knowing where the robot is | `./autonav localize lost` |
+| Follow the robot with only the particle filter | `./autonav particles` (instead of `localize`) |
+| Find a lost robot with only the particle filter | `./autonav particles lost` |
 | Plan safe paths | `./autonav plan` (needs the localizer) |
 | Drive along each new path | `./autonav follow` (needs the planner) |
 | Plan a path to a place on the map; the robot drives there if `follow` is running | `./autonav goal 4.0 -1.75` |

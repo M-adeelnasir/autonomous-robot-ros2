@@ -10,8 +10,10 @@ comparing LiDAR scans with a saved map.
 | `saved_map.py` | Loads the map and works out how far every cell is from a wall |
 | `scan_matcher.py` | Finds the pose where one scan fits the map best |
 | `pose_tracker.py` | Keeps the pose correct while the robot drives |
-| `localizer.py` | ROS program that follows the robot all the time |
-| `particle_localizer.py` | The same with the particle filter from `estimation/particle_filter.py`; it can find a lost robot |
+| `find_and_follow.py` | Follows the robot, notices when somebody moves it, and searches for it |
+| `particle_tracker.py` | Follows or finds the robot with `estimation/particle_filter.py` |
+| `localizer.py` | ROS program that finds and follows the robot all the time |
+| `particle_localizer.py` | The same with only the particle filter; it does not notice when the robot is moved |
 | `locate_robot.py` | ROS program that finds the robot once, from a guess that is wrong on purpose |
 
 Only the last three files use ROS.
@@ -59,6 +61,21 @@ For each scan it uses, `PoseTracker`:
 If the best fit still misses by more than 10 cm, the scan is ignored and the robot uses
 odometry until a scan fits again.
 
+## Step 5: notice when somebody moved the robot
+
+If somebody picks the robot up and puts it down somewhere else, its wheels do not turn, so
+odometry knows nothing about it. `FindAndFollow` notices it because the scans stop fitting:
+
+1. **Follow.** Scan matching works as in step 4. At the right place, a scan misses the
+   walls by only a few centimetres.
+2. **Notice.** 20 scans in a row, about 2 s, miss by more than 15 cm. One bad scan can be a
+   person walking past, so it does not count.
+3. **Search.** The old place is forgotten, and the particle filter spreads 10,000 guesses
+   over the whole map. No position is published, so nothing can drive by a wrong one. If
+   the path follower is running, it turns the robot on the spot to look around.
+4. **Check.** When the guesses agree, the scan must fit there within 10 cm. Then step 1
+   starts again. If it does not fit, the search starts again.
+
 `localizer.py` publishes the correction as the `map -> odom` transform. Together with
 `odom -> base_link` from the odometry, it gives the robot's place on the map.
 
@@ -69,6 +86,7 @@ Start the robot first, then:
 ```bash
 ./autonav locate     # find the robot once
 ./autonav localize   # follow it while it drives
+./autonav localize lost   # the same, but it does not know where it starts
 ```
 
 The two pictures use the real map and code with simulated scans. To draw them again, run
@@ -80,6 +98,10 @@ python3 docs/images/make_localization_images.py
 
 ## Limits
 
-- It needs a starting guess within about 0.4 m and 20°.
-- The room looks the same when turned by 180°, so one scan fits two opposite places.
+- With a wrong start, scan matching needs a guess within about 0.4 m and 20°. Further away,
+  the scans do not fit and the search starts.
+- `warehouse.wbt` looks the same when turned by 180°, so a search there can choose the
+  opposite place. Use `distribution_center.wbt` for searching.
+- A lost robot must turn or drive to be found. It keeps moving with the wrong position for
+  the 2 s before it notices.
 - The 5 cm cells limit the accuracy to a few centimetres.
