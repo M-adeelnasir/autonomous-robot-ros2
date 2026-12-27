@@ -4,9 +4,9 @@ A simulated warehouse robot that maps a room with its LiDAR, finds its own posit
 plans safe paths, drives around new obstacles and carries out a delivery mission.
 Built with **ROS 2 Jazzy**, **Webots** and **Python**.
 
-The mapping, localization, planning and path-following algorithms are written from
-scratch in plain Python. They are separate from ROS and Webots, so each one can be read
-and tested on its own.
+The mapping, localization, planning and path-following algorithms, including an extended
+Kalman filter and a particle filter, are written from scratch in Python. They are separate
+from ROS and Webots, so each one can be read and tested on its own.
 
 ![The simulated warehouse in Webots](docs/images/warehouse.png)
 
@@ -19,6 +19,7 @@ and tested on its own.
 |---|---|
 | Mapping | Builds an occupancy grid from 360-beam LiDAR scans |
 | Localization | Matches each LiDAR scan with the saved map to correct the odometry |
+| Finding a lost robot | A particle filter tests 10,000 guesses against the LiDAR until they agree on one place |
 | Sensor fusion | Combines the wheels with a gyro, and ignores the wheels when they slip |
 | Path planning | Finds the shortest grid path with A* that keeps 0.40 m from walls |
 | Path following | Steers along the path with pure pursuit |
@@ -51,6 +52,38 @@ In this simulated 12 m drive the wheels measure 3% too much. On their own they e
 away from the true position. With the LiDAR correction the error stays below 5 cm.
 
 [More about the localization code](src/autonav_simulation/localization/README.md)
+
+## Finding a robot that is lost
+
+Scan matching needs a rough starting position. The particle filter does not. It spreads
+10,000 guesses over the whole map, moves them with the robot, and keeps those from which
+the LiDAR scan fits the map.
+
+![The guesses close in on the robot in RViz](docs/images/particle-filter.gif)
+
+*Recorded in RViz while the robot turned on the spot in Webots. Each yellow arrow is one
+guess, and 2,000 of them are drawn. The blue arrow is the true position, which the filter
+never reads. The robot model waits at the origin, in white, until the filter is sure.*
+
+[More about the filters](src/autonav_simulation/estimation/README.md)
+
+## Comparing three localization methods
+
+The same recorded drives are replayed through every method and scored against the true
+position from Webots. Webots wheels are almost perfect, so these results use wheels with
+added errors: distances 3% too long, false turning and random noise.
+
+| Method | 12 m mission, average error | Short drive with turns, average error | Unknown start |
+|---|---|---|---|
+| Wheels only | 24.2 cm | 2.7 cm | No |
+| Wheels and gyro | 8.1 cm | 2.6 cm | No |
+| Scan matching | 1.9 cm | 2.4 cm | No |
+| Extended Kalman filter | 1.8 cm | 2.2 cm | No |
+| Particle filter | 2.0 cm | 2.4 cm | Found in 20 of 20 tries |
+
+With a known start, the three LiDAR methods are equally good within the limits of this
+test: all share an offset of about 2 cm between the saved map and the true position. The
+particle filter is the only one that can find a lost robot.
 
 ## Driving around new obstacles
 
@@ -103,14 +136,16 @@ saved map.
 | Folder in `src/autonav_simulation` | What it holds |
 |---|---|
 | [`controllers/robot_controller`](src/autonav_simulation/controllers/robot_controller/README.md) | Drives the robot, publishes its sensors and stops for obstacles |
-| `estimation` | Gyro heading, and wheel and gyro fusion |
+| [`estimation`](src/autonav_simulation/estimation/README.md) | Wheel and gyro fusion, extended Kalman filter and particle filter |
 | [`mapping`](src/autonav_simulation/mapping/README.md) | Occupancy grid, mapper and map files |
-| [`localization`](src/autonav_simulation/localization/README.md) | Scan matching and pose tracking on the saved map |
+| [`localization`](src/autonav_simulation/localization/README.md) | Finding and following the robot on the saved map |
+| `evaluation` | Records drives and compares the localization methods |
 | [`planning`](src/autonav_simulation/planning/README.md) | A* planner and live obstacle map |
 | `following` | Pure pursuit and the path follower |
 | `mission` | Delivery trip and its runner |
 | `launch`, `rviz`, `urdf` | Startup, RViz views and robot description |
-| `worlds`, `protos` | Webots warehouse and Pioneer 3-DX model |
+| `worlds`, `protos` | Webots worlds, warehouse objects and Pioneer 3-DX model |
+| `test` | Tests of the two filters |
 
 ## Run it
 
@@ -135,12 +170,18 @@ Then start each program in its own terminal:
 ./autonav mission    # Terminal 6: pickup, delivery and home
 ```
 
-The repository already includes a saved map. The [command guide](docs/COMMANDS.md) shows
+To watch the particle filter find a lost robot, follow
+[these four commands](docs/COMMANDS.md#watch-the-particle-filter-find-the-robot). The
+filter tests need no simulator: `./autonav test`.
+
+The repository already includes a saved map of each warehouse. The [command guide](docs/COMMANDS.md) shows
 how to make a new one, and what to do if something goes wrong.
 
 ## Known limits
 
-- The robot needs a rough starting position, within about 0.4 m and 20°.
+- Scan matching, the default, needs a rough starting position, within about 0.4 m and 20°.
+- The particle filter cannot recover by itself if the robot is moved after it was found.
+- The extended Kalman filter has only run on recorded drives.
 - New obstacles are treated as standing still.
 - Nothing has been tested on a real robot yet.
 
