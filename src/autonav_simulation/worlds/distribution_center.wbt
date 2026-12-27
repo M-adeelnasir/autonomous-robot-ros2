@@ -391,5 +391,12 @@ Pioneer3dx {
         10 10.005 0.02
       ]
     }
+    # Perfect sensors for scoring the localization. The robot must not drive by them.
+    GPS {
+      name "true position"
+    }
+    InertialUnit {
+      name "true heading"
+    }
   ]
 }

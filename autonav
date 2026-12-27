@@ -31,6 +31,8 @@ Usage: ./autonav <command>
                       The robot drives there if follow is running.
   mission             Terminal 5: pickup, delivery, then home (needs follow)
                       THE ROBOT DRIVES as soon as it starts.
+  record <name>       Terminal 6: save a drive with the true position (needs robot)
+  compare [name]      Test every localization method on one recording, or on all
   view                RViz with the saved map and planned path (needs localize)
   status              Show which programs are running
   help                Show this list
@@ -177,6 +179,28 @@ start_mission() {
   exec ros2 run "$PACKAGE" mission_runner.py --ros-args -p use_sim_time:=true "$@"
 }
 
+record_drive() {
+  # The name becomes a file name, so keep it simple.
+  [[ "$1" =~ ^[A-Za-z0-9_-]+$ ]] ||
+    fail "give the recording a name, for example: ./autonav record mission1"
+  local file="$WORKSPACE/recordings/$1.jsonl"
+  [ -e "$file" ] && fail "a recording called $1 already exists. Choose another name."
+  is_running robot_controller.py || fail "start the robot first: ./autonav robot"
+  need_map
+  load_workspace
+  exec ros2 run "$PACKAGE" record_drive.py --ros-args \
+    -p recording_file:="$file" -p map_name:="$MAP_NAME"
+}
+
+compare_methods() {
+  # Works without Webots and without the robot.
+  local files=("$WORKSPACE"/recordings/*.jsonl)
+  [ $# -gt 0 ] && files=("$WORKSPACE/recordings/$1.jsonl")
+  [ -f "${files[0]}" ] || fail "no such recording. Make one with: ./autonav record <name>"
+  load_workspace
+  exec ros2 run "$PACKAGE" compare_methods.py "$WORKSPACE/maps" "${files[@]}"
+}
+
 open_view() {
   # This view uses the map frame, which only the localizer provides.
   is_running localizer.py || fail "start the localizer first: ./autonav localize"
@@ -217,6 +241,8 @@ case "$command" in
   goal) send_goal "$@" ;;
   follow) start_follower "$@" ;;
   mission) start_mission "$@" ;;
+  record) record_drive "${1:-}" ;;
+  compare) compare_methods "$@" ;;
   view) open_view ;;
   status) show_status ;;
   help | -h | --help) show_help ;;

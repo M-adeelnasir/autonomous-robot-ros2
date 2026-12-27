@@ -59,6 +59,29 @@ commands use the `warehouse` map, and `save-map` replaces it.
 
 To block the aisle for an obstacle test, move the red `box` to x 2.3, y 0 in Webots.
 
+## Record a drive and test the localization on it
+
+A recording holds the wheels, the gyro, the LiDAR and the true position from Webots. Every
+localization method is then tested on exactly the same drive. The true position is only for
+scoring; the robot never drives by it. Only `distribution_center.wbt` has it.
+
+```bash
+# Terminals 1 to 4: robot, localize, plan, follow. Terminal 6, with the robot still:
+./autonav record mission1
+```
+
+Wait for "You can drive now.", run `./autonav mission` in terminal 5, and press **Ctrl+C**
+in terminal 6 at the end. The file goes to the `recordings` folder, which Git ignores.
+
+```bash
+# Works without Webots and without the robot. Leave out the name to test all recordings.
+./autonav compare mission1
+```
+
+Each recording is tested twice: as recorded, and with worse wheels, because the wheels in
+Webots are almost perfect and real ones are not. The wheel errors are chosen values at the
+top of `evaluation/drive_recording.py`.
+
 ## Which command do I need?
 
 | I want to... | Command |
@@ -76,6 +99,8 @@ To block the aisle for an obstacle test, move the red `box` to x 2.3, y 0 in Web
 | Drive along each new path | `./autonav follow` (needs the planner) |
 | Plan a path to a place on the map; the robot drives there if `follow` is running | `./autonav goal 4.0 -1.75` |
 | Run one delivery: pickup, delivery, home | `./autonav mission` (needs the follower) |
+| Record a drive with the true position | `./autonav record <name>` (needs the robot) |
+| Test the localization methods on recordings | `./autonav compare` |
 | See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
 | See what is running | `./autonav status` |
 

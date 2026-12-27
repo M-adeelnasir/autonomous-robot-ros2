@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable
 
 from builtin_interfaces.msg import Time
-from geometry_msgs.msg import TransformStamped, Twist
+from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
@@ -51,6 +51,9 @@ class RobotNode(Node):
         self.odom_publisher = self.create_publisher(Odometry, "/odom", 10)
         self.scan_publisher = self.create_publisher(LaserScan, "/scan", 10)
         self.imu_publisher = self.create_publisher(Imu, "/imu/data", 10)
+
+        # Only for scoring the localization; nothing that drives may listen to it.
+        self.truth_publisher = self.create_publisher(PoseStamped, "/ground_truth", 10)
 
         # Raw and filtered sonar are published side by side for comparison.
         self.sonar_publisher = self.create_publisher(
@@ -168,6 +171,20 @@ class RobotNode(Node):
         message.orientation_covariance[0] = -1.0
         message.linear_acceleration_covariance[0] = -1.0
         self.imu_publisher.publish(message)
+
+    def publish_ground_truth(
+        self, time_s: float, pose: tuple[float, float, float]
+    ) -> None:
+        # In distribution_center.wbt the Webots origin is also the origin of the map.
+        x_m, y_m, yaw_rad = pose
+        message = PoseStamped()
+        message.header.stamp = to_stamp(time_s)
+        message.header.frame_id = "map"
+        message.pose.position.x = x_m
+        message.pose.position.y = y_m
+        message.pose.orientation.z = math.sin(yaw_rad / 2.0)
+        message.pose.orientation.w = math.cos(yaw_rad / 2.0)
+        self.truth_publisher.publish(message)
 
     def publish_scan(self, time_s: float, scan: LidarScan, period_s: float) -> None:
         message = LaserScan()

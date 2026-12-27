@@ -94,6 +94,9 @@ class RobotController:
         if self.hardware.has_gyro:
             self.node.publish_gyro(now_s, self.hardware.read_gyro())
 
+        if self.hardware.has_ground_truth:
+            self.node.publish_ground_truth(now_s, self.hardware.read_ground_truth())
+
         if self.hardware.has_lidar and self.step_count % SCAN_PUBLISH_STEPS == 0:
             period_s = SCAN_PUBLISH_STEPS * self.hardware.time_step_ms / 1000.0
             scan = self.hardware.read_scan()

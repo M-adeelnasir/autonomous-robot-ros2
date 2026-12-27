@@ -26,12 +26,19 @@ class PioneerHardware:
         self.lidar = self.robot.getDevice("lidar")
         self.gyro = self.robot.getDevice("gyro")
 
+        # Perfect sensors that exist only in simulation, in distribution_center.wbt.
+        # They are for scoring the localization; no driving code may use them.
+        self.true_position = self.robot.getDevice("true position")
+        self.true_heading = self.robot.getDevice("true heading")
+
         for sensor in (
             self.left_encoder,
             self.right_encoder,
             self.sonar,
             self.lidar,
             self.gyro,
+            self.true_position,
+            self.true_heading,
         ):
             if sensor is not None:
                 sensor.enable(self.time_step_ms)
@@ -51,6 +58,10 @@ class PioneerHardware:
     @property
     def has_gyro(self) -> bool:
         return self.gyro is not None
+
+    @property
+    def has_ground_truth(self) -> bool:
+        return self.true_position is not None and self.true_heading is not None
 
     def print_details(self) -> None:
         print(f"Connected to: {self.name}", flush=True)
@@ -97,6 +108,12 @@ class PioneerHardware:
         # Turning speed about the robot's x, y and z axes [rad/s].
         rate_x, rate_y, rate_z = self.gyro.getValues()
         return rate_x, rate_y, rate_z
+
+    def read_ground_truth(self) -> tuple[float, float, float]:
+        # The exact x [m], y [m] and heading [rad] in the Webots world.
+        x_m, y_m, _ = self.true_position.getValues()
+        _, _, yaw_rad = self.true_heading.getRollPitchYaw()
+        return x_m, y_m, yaw_rad
 
     def read_scan(self) -> LidarScan:
         ranges, angle_min, angle_max, increment = to_ros_scan(
