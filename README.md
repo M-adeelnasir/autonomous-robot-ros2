@@ -179,10 +179,16 @@ Right: after SLAM.*
 A wrong loop would destroy the map, so each one must be possible after the distance driven,
 fit well, and be confirmed by a second place nearby.
 
-SLAM can only repair what it sees again. In a first live run in Webots, with the same wheel
-errors, the robot stopped 2.1 m before home. It was then 7 cm and 3.5° away from its true
-position, and the saved map was still slightly bent. A complete live round trip has not been
-measured yet.
+SLAM can only repair what it sees again. In one live run in Webots, with the same wheel
+errors, SLAM was measured twice while the robot drove back:
+
+| Robot's distance from its start | Position error | Heading error |
+|---|---|---|
+| 2.1 m | 7 cm | 3.5° |
+| 0.7 m | 1.7 cm | 0.3° |
+
+At 0.7 m, 97% of the wall cells were within 5 cm of a wall on the older saved map. Without
+SLAM it was 38%.
 
 [How to run it](docs/COMMANDS.md#build-a-map-that-corrects-itself-slam)
 
