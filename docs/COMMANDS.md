@@ -42,6 +42,50 @@ need to type any `source` commands.
 
 When you finish, press **Ctrl+C** in terminals 1 and 2.
 
+## Build a map that corrects itself (SLAM)
+
+The normal mapper trusts the wheels and gyro, so their drift bends the map. `slam` notices
+when the robot comes back to a known place and then repairs the whole map.
+
+Webots wheels are almost perfect, so there is little to repair. `slam drift` gives SLAM worse
+wheels on purpose: distances 3% too long and 1.7 degrees of false turn per metre. The robot
+itself drives as before. Leave out `drift` for the best map.
+
+Open `distribution_center.wbt`, reload it, press Real-time, and type
+`export AUTONAV_MAP=distribution_center` in every terminal first.
+
+```bash
+./autonav robot        # Terminal 1: wait for "You can drive now."
+./autonav slam drift   # Terminal 2: prints LOOP when it knows a place again
+./autonav view         # Terminal 3: the map, the key poses (orange) and the loops (blue)
+```
+
+```bash
+# Terminal 4: through the aisle, turn around, and come back. The way back closes the loops.
+./autonav forward 28
+./autonav turn 11
+./autonav forward 26
+./autonav save-map
+```
+
+Drive all the way back to the start: the part of the drive that SLAM does not see again stays
+bent. If the robot does not face the way back after turning, add `./autonav turn 1` before
+driving, which is about 17 degrees. If it stops early, a safety stop is likely: turn it a little
+and drive on.
+
+In RViz, tick `MapWithoutSlam` and untick `Map` to see the same scans without the repair.
+
+`save-map` writes `distribution_center_slam`, so the older map stays. To drive with the new
+map, stop SLAM, type `export AUTONAV_MAP=distribution_center_slam` in every terminal and use
+`localize`. SLAM and `localize` cannot run together, and `plan` does not work with SLAM yet.
+
+This replays your recorded drives through SLAM without Webots. It prints how far off the
+positions and the walls are, and saves a picture of both maps in the `recordings` folder:
+
+```bash
+./autonav slam-test
+```
+
 ## The distribution centre world
 
 `distribution_center.wbt` is a larger and more realistic hall. Its two ends look
@@ -132,6 +176,8 @@ is. Without `lost`, the robot must start at home, as for `localize`.
 | Use code I just changed | `./autonav build`, then restart that program |
 | Start the robot | `./autonav robot` |
 | Start a map | `./autonav mapper` |
+| Start a map that corrects its drift | `./autonav slam`, or `./autonav slam drift` to see a clear repair |
+| Test SLAM on recorded drives | `./autonav slam-test` |
 | Drive forward for 10 seconds | `./autonav forward 10` |
 | Drive backward for 5 seconds | `./autonav back 5` |
 | Turn left for 10 seconds | `./autonav turn 10` |
@@ -147,9 +193,9 @@ is. Without `lost`, the robot must start at home, as for `localize`.
 | Run one delivery: pickup, delivery, home | `./autonav mission` (needs the follower) |
 | Record a drive with the true position | `./autonav record <name>` (needs the robot) |
 | Test the localization methods on recordings | `./autonav compare` |
-| See the saved map and the planned path in RViz | `./autonav view` (needs the localizer) |
+| See the map and the planned path in RViz | `./autonav view` (needs the localizer or SLAM) |
 | Test the methods when something goes wrong | `./autonav hard-tests <name>` |
-| Check the EKF and particle filter code | `./autonav test` (needs `python3-pytest`) |
+| Check the EKF, particle filter and SLAM code | `./autonav test` (needs `python3-pytest`) |
 | See what is running | `./autonav status` |
 
 **Be careful with `back`:** the robot has no safety stop behind it and can climb

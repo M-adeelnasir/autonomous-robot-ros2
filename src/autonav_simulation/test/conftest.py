@@ -4,5 +4,5 @@ import sys
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[1]
-for folder in ("estimation", "localization"):
+for folder in ("estimation", "localization", "mapping"):
     sys.path.insert(0, str(PACKAGE / folder))

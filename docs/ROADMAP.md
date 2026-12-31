@@ -1,6 +1,6 @@
 # AutoNav roadmap
 
-Updated: 2026-12-27. This page lists what works today, the evidence for it, the known
+Updated: 2026-12-31. This page lists what works today, the evidence for it, the known
 limitations and what comes next.
 
 One passing test does not prove accuracy or robustness, so each row says what was checked.
@@ -46,10 +46,12 @@ follows paths, drives around new obstacles and completes a delivery mission.
 | Particle filter | particle_filter.py moves, weighs and resamples many guesses, and particle_localizer.py runs it live and shows them in RViz; on the recorded drives it averaged 1.8 to 2.2 cm, about the same as scan matching and the EKF; with an unknown start and worse wheels it found the robot in 20 of 20 tries on two recordings; live in Webots it found a robot that was not at home while it turned, 2.5 cm from the true position after a short drive, and with a known start it drove 2 m to a goal; it has not been tested in warehouse.wbt, whose two ends look the same |
 | Hard localization tests | hard_tests.py adds slipping wheels, LiDAR noise, blocked beams and wrong starts to one recorded mission; no method wins everywhere: scan matching is best when the robot slides (2.3 cm average against 3.3 cm for the EKF and 4.8 cm for the particle filter), the particle filter is best with 30% blocked beams (1.6 against 2.5 and 3.6 cm), and only a particle filter that starts as lost survives a start wrong by 1.5 m and 90 degrees; the doubt per metre in both filters was raised after the first run on the same recording; the new value is not yet tested live in Webots |
 | Find, follow and search again | find_and_follow.py follows with scan matching and searches with the particle filter when 20 scans in a row miss the walls by more than 15 cm; on a recorded mission it was right again after 30 of 30 simulated kidnappings, in 10 s on average and 21 s at most, with no false alarm when 30% of the beams were blocked; live in Webots the robot was carried away twice, stopped or turned by itself, was found about 2 cm from the true position and then reached a new goal; not tested in warehouse.wbt |
+| SLAM | slam.py keeps a key pose every 30 cm or 15 degrees, loop_finder.py matches its scan with older ones and pose_graph.py shares the mistake over all poses; a loop must be possible, fit well and be confirmed by a second key pose; on the recorded 12 m mission with worse wheels and no gyro the key poses were off by 1.3 cm on average instead of 24.0, and 99 percent of the wall cells were right instead of 35; slam_mapper.py was tested with recorded Webots drives played as live topics; in one live Webots run with drift the robot stopped 2.1 m before home, 7 cm and 3.5 degrees from its true position, and the saved map was still slightly bent; not tested in warehouse.wbt, whose two ends look the same |
 
 ## Next step
 
-1. Correct the map while mapping, so that odometry drift no longer bends it (SLAM).
+1. Measure SLAM on a complete round trip in Webots, first in distribution_center.wbt and then in warehouse.wbt.
+2. Let the planner use the map while SLAM is still drawing it, so the robot can explore by itself.
 
 ## Full project direction
 
@@ -58,7 +60,7 @@ follows paths, drives around new obstacles and completes a delivery mission.
 | 1 | Foundation, robot description, simulation integration, warehouse and packaging | In progress |
 | 2 | Sensors, differential-drive motion, odometry and visualization | In progress |
 | 3 | State estimation, wheel/IMU fusion, custom filters and comparison with robot_localization | Heading fusion and particle filter on the robot; EKF on recorded drives only |
-| 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, saved map and continuous localization |
+| 4 | Occupancy grids, SLAM, saved maps and localization | Occupancy grid, SLAM, saved map and continuous localization |
 | 5 | Custom planning/tracking and Nav2 goal navigation | Path planning and path following |
 | 6 | Dynamic obstacles, recovery, diagnostics and failure handling | Replanning around new obstacles only |
 | 7 | Pickup/delivery mission state machine, actions, feedback and cancellation | Fixed pickup, delivery and home trip only |
@@ -82,7 +84,11 @@ Testing and documentation run throughout development rather than waiting until p
 - The URDF is a schematic visual body, not calibrated robot geometry.
 - The guard's LiDAR strip is 0.24 m wide, narrower than the robot, so an obstacle that only touches a side can be missed.
 - LiDAR beams that graze shelf corners can be metres off, because a tiny angle change decides what they hit.
-- The mapper trusts the odom -> base_link pose completely, so drift bends the map; it does not correct the pose.
+- The normal mapper trusts the odom -> base_link pose completely, so drift bends the map; `slam` corrects it.
+- SLAM repairs drift only after the robot comes back near a place where it was before.
+- SLAM needs more time for longer drives: with 300 key poses, one repair took 0.8 s.
+- If somebody moves the robot during SLAM, the map is spoiled and must be started again.
+- SLAM accepts a wrong loop when a place that looks the same is within the possible drift, at most 1.5 m.
 - A few cells outside the room were marked occupied by single scans; the cause is unknown.
 - The mapper must be restarted whenever the controller restarts, because simulation time and odometry start again.
 - Scan matching and the EKF need a starting guess within about 0.4 m and 20 degrees; only the particle filter can find a lost robot, and `localize` starts it when the scans do not fit.
@@ -101,5 +107,5 @@ Testing and documentation run throughout development rather than waiting until p
 - The 0.9 weight and 0.1 rad/s slip limit were chosen by hand.
 - The follower cuts corners by up to about 13 cm in simulation, and random goals near walls can make the guard hold the robot.
 - A mission has fixed stops and gives up at the first failure; stopping it does not cancel the drive in progress.
-- Only the EKF and the particle filter have automatic tests in the repository.
+- Only the EKF, the particle filter, finding a moved robot and SLAM have automatic tests in the repository.
 - No hardware deployment exists yet.

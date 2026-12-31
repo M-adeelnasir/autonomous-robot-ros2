@@ -3,6 +3,7 @@
 # The /autonav/save_map service writes the current map to a file.
 # It never commands the robot, so it can be stopped and restarted at any time.
 # The map trusts the odom -> base_link pose completely; any drift will bend the map.
+# slam_mapper.py builds on this class and corrects the drift.
 
 import math
 from collections import deque
@@ -21,9 +22,6 @@ from tf2_ros import Buffer, TransformListener
 from map_file import save_map
 from occupancy_grid import OccupancyGridMap
 
-# The fixed frame the map is drawn in.
-MAP_FRAME = "odom"
-
 # 10 x 10 m of 5 cm cells, placed to cover the warehouse from the start position.
 RESOLUTION_M = 0.05
 SIZE_CELLS = 200
@@ -31,13 +29,19 @@ ORIGIN_X_M = -2.5
 ORIGIN_Y_M = -5.0
 
 
-class Mapper(Node):
-    def __init__(self) -> None:
-        super().__init__("autonav_mapper")
+def latest_only() -> QoSProfile:
+    # Transient Local gives the latest message to displays that join late.
+    return QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
-        self.grid = OccupancyGridMap(
-            SIZE_CELLS, SIZE_CELLS, RESOLUTION_M, ORIGIN_X_M, ORIGIN_Y_M
-        )
+
+class Mapper(Node):
+    # The fixed frame the map is drawn in.
+    map_frame = "odom"
+
+    def __init__(self, name: str = "autonav_mapper") -> None:
+        super().__init__(name)
+
+        self.grid = self.make_grid()
         self.scans_added = 0
 
         self.tf_buffer = Buffer()
@@ -47,9 +51,7 @@ class Mapper(Node):
         self.waiting_scans = deque(maxlen=20)
         self.create_subscription(LaserScan, "/scan", self.on_scan, 10)
 
-        # Transient Local gives the latest map to displays that join late.
-        map_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.map_publisher = self.create_publisher(OccupancyGrid, "/map", map_qos)
+        self.map_publisher = self.create_publisher(OccupancyGrid, "/map", latest_only())
 
         # File name without an ending; saving again replaces the older map.
         default_path = Path.home() / "autonav_ws" / "maps" / "warehouse"
@@ -62,6 +64,11 @@ class Mapper(Node):
         self.create_timer(1.0, self.publish_map)
         self.get_logger().info("Mapper started; waiting for scans.")
 
+    def make_grid(self) -> OccupancyGridMap:
+        return OccupancyGridMap(
+            SIZE_CELLS, SIZE_CELLS, RESOLUTION_M, ORIGIN_X_M, ORIGIN_Y_M
+        )
+
     def on_scan(self, scan: LaserScan) -> None:
         self.waiting_scans.append(scan)
 
@@ -71,45 +78,49 @@ class Mapper(Node):
             stamp = Time.from_msg(scan.header.stamp)
             frame = scan.header.frame_id
 
-            if not self.tf_buffer.can_transform(MAP_FRAME, frame, stamp):
+            if not self.tf_buffer.can_transform("odom", frame, stamp):
                 return
 
             self.waiting_scans.popleft()
-            pose = self.tf_buffer.lookup_transform(MAP_FRAME, frame, stamp).transform
+            pose = self.tf_buffer.lookup_transform("odom", frame, stamp).transform
 
             # The robot stays level, so its rotation is heading only.
             yaw = 2.0 * math.atan2(pose.rotation.z, pose.rotation.w)
 
-            self.grid.add_scan(
-                pose.translation.x,
-                pose.translation.y,
-                yaw,
-                scan.ranges,
-                scan.angle_min,
-                scan.angle_increment,
-                scan.range_min,
-                scan.range_max,
-            )
+            self.use_scan((pose.translation.x, pose.translation.y, yaw), scan)
 
-            self.scans_added += 1
-            if self.scans_added == 1:
-                self.get_logger().info("First scan added to the map.")
+    def use_scan(self, pose: tuple[float, float, float], scan: LaserScan) -> None:
+        # The pose is where odometry placed the LiDAR at the moment of this scan.
+        self.grid.add_scan(
+            *pose,
+            scan.ranges,
+            scan.angle_min,
+            scan.angle_increment,
+            scan.range_min,
+            scan.range_max,
+        )
+
+        self.scans_added += 1
+        if self.scans_added == 1:
+            self.get_logger().info("First scan added to the map.")
 
     def publish_map(self) -> None:
         if self.scans_added == 0:
             return
+        self.map_publisher.publish(self.to_message(self.grid))
 
+    def to_message(self, grid: OccupancyGridMap) -> OccupancyGrid:
         message = OccupancyGrid()
         message.header.stamp = self.get_clock().now().to_msg()
-        message.header.frame_id = MAP_FRAME
+        message.header.frame_id = self.map_frame
         message.info.resolution = RESOLUTION_M
         message.info.width = SIZE_CELLS
         message.info.height = SIZE_CELLS
         message.info.origin.position.x = ORIGIN_X_M
         message.info.origin.position.y = ORIGIN_Y_M
         message.info.origin.orientation.w = 1.0
-        message.data = self.grid.to_ros_data()
-        self.map_publisher.publish(message)
+        message.data = grid.to_ros_data()
+        return message
 
     def on_save_map(
         self, request: Trigger.Request, response: Trigger.Response

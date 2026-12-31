@@ -19,6 +19,9 @@ Usage: ./autonav <command>
   build               After changing code: copy it to where ROS runs it from
   robot               Terminal 1: start the robot, sensor fusion and RViz
   mapper              Terminal 2: start building a map
+  slam [drift]        Terminal 2: the same, but correct the map when the robot comes back
+                      to a known place. "drift" adds worse wheels, so that you can
+                      see the repair. Look at it with view.
   forward [seconds]   Terminal 3: drive forward   (default 10)
   back [seconds]      Terminal 3: drive backward  (default 5; it cannot see behind)
   turn [seconds]      Terminal 3: turn left       (default 10)
@@ -36,8 +39,9 @@ Usage: ./autonav <command>
   record <name>       Terminal 6: save a drive with the true position (needs robot)
   compare [name]      Test every localization method on one recording, or on all
   hard-tests [name]   The same with slipping wheels, a noisy LiDAR and wrong starts
-  test                Check the filters and finding a moved robot; needs no Webots or robot
-  view                RViz with the saved map and planned path (needs localize)
+  slam-test [name]    Test SLAM on one recording, or on all, and save a picture of the maps
+  test                Check the filters, SLAM and finding a moved robot; needs no Webots
+  view                RViz with the map and planned path (needs localize or slam)
   status              Show which programs are running
   help                Show this list
 
@@ -93,9 +97,13 @@ start_robot() {
   exec ros2 launch "$PACKAGE" demo.launch.py fusion:=true windows_ip:="$windows_ip" "$@"
 }
 
+is_mapping() {
+  is_running mapper.py || is_running slam_mapper.py
+}
+
 start_mapper() {
   # Two mappers would both publish /map and answer the save command.
-  is_running mapper.py &&
+  is_mapping &&
     fail "a mapper is already running. Press Ctrl+C in its terminal first."
   is_localizing &&
     fail "the localizer is running. Press Ctrl+C in its terminal first."
@@ -103,6 +111,23 @@ start_mapper() {
   echo "Saving will write the map called: $MAP_NAME"
   exec ros2 run "$PACKAGE" mapper.py --ros-args -p use_sim_time:=true \
     -p map_path:="$WORKSPACE/maps/$MAP_NAME" "$@"
+}
+
+start_slam() {
+  local drift=false
+  if [ "${1:-}" = "drift" ]; then
+    drift=true
+    shift
+  fi
+  is_mapping &&
+    fail "a mapper is already running. Press Ctrl+C in its terminal first."
+  is_localizing &&
+    fail "the localizer is running. Press Ctrl+C in its terminal first."
+  load_workspace
+  # A name of its own, so the older map stays until you have compared them.
+  echo "Saving will write the map called: ${MAP_NAME}_slam"
+  exec ros2 run "$PACKAGE" slam_mapper.py --ros-args -p use_sim_time:=true \
+    -p map_path:="$WORKSPACE/maps/${MAP_NAME}_slam" -p drift:="$drift" "$@"
 }
 
 drive() {
@@ -123,7 +148,7 @@ drive() {
 }
 
 save_map() {
-  is_running mapper.py || fail "start the mapper first: ./autonav mapper"
+  is_mapping || fail "start the mapper first: ./autonav mapper or ./autonav slam"
   load_ros
   ros2 service call /autonav/save_map std_srvs/srv/Trigger
 }
@@ -150,7 +175,7 @@ start_localizer() {
     shift
   fi
   # The mapper and the localizer both publish /map, so only one may run.
-  is_running mapper.py &&
+  is_mapping &&
     fail "the mapper is running. Press Ctrl+C in its terminal first."
   is_localizing &&
     fail "a localizer is already running. Press Ctrl+C in its terminal first."
@@ -226,21 +251,33 @@ hard_tests() {
   exec ros2 run "$PACKAGE" hard_tests.py "$WORKSPACE/maps" "$file"
 }
 
+slam_test() {
+  # Works without Webots and without the robot.
+  local files=("$WORKSPACE"/recordings/*.jsonl)
+  [ $# -gt 0 ] && files=("$WORKSPACE/recordings/$1.jsonl")
+  [ -f "${files[0]}" ] || fail "no such recording. Make one with: ./autonav record <name>"
+  load_workspace
+  exec ros2 run "$PACKAGE" slam_test.py "${files[@]}"
+}
+
 run_tests() {
   python3 -m pytest -q -p no:cacheprovider "$WORKSPACE/src/$PACKAGE/test" "$@"
 }
 
 open_view() {
-  # This view uses the map frame, which only the localizer provides.
-  is_localizing || fail "start the localizer first: ./autonav localize"
+  # These views use the map frame, which only the localizer and SLAM provide.
+  local view=navigation.rviz
+  is_running slam_mapper.py && view=slam.rviz
+  is_localizing || is_running slam_mapper.py ||
+    fail "start the localizer or SLAM first: ./autonav localize or ./autonav slam"
   load_ros
-  exec rviz2 -d "$WORKSPACE/src/$PACKAGE/rviz/navigation.rviz" \
+  exec rviz2 -d "$WORKSPACE/src/$PACKAGE/rviz/$view" \
     --ros-args -r __node:=autonav_view -p use_sim_time:=true
 }
 
 show_status() {
   local program
-  for program in robot_controller.py fused_odometry.py mapper.py localizer.py \
+  for program in robot_controller.py fused_odometry.py mapper.py slam_mapper.py localizer.py \
     particle_localizer.py path_planner.py path_follower.py mission_runner.py; do
     if is_running "$program"; then
       echo "running      $program"
@@ -260,6 +297,7 @@ case "$command" in
     ;;
   robot) start_robot "$@" ;;
   mapper) start_mapper "$@" ;;
+  slam) start_slam "$@" ;;
   forward) drive "${1:-10}" 0.15 0.0 ;;
   back) drive "${1:-5}" -0.15 0.0 ;;
   turn) drive "${1:-10}" 0.0 0.3 ;;
@@ -274,6 +312,7 @@ case "$command" in
   record) record_drive "${1:-}" ;;
   compare) compare_methods "$@" ;;
   hard-tests) hard_tests "$@" ;;
+  slam-test) slam_test "$@" ;;
   test) run_tests "$@" ;;
   view) open_view ;;
   status) show_status ;;

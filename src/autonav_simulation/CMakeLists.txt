@@ -16,7 +16,8 @@ install(
 # Programs go here so "ros2 run" can start them; the mapper imports its neighbour file.
 install(
   PROGRAMS mapping/mapper.py mapping/occupancy_grid.py
-           mapping/map_file.py
+           mapping/map_file.py mapping/pose_graph.py
+           mapping/loop_finder.py mapping/slam.py mapping/slam_mapper.py
            localization/locate_robot.py localization/scan_matcher.py
            localization/saved_map.py localization/pose_tracker.py
            localization/localizer.py localization/particle_localizer.py
@@ -29,7 +30,7 @@ install(
            estimation/ekf.py estimation/particle_filter.py
            evaluation/record_drive.py evaluation/drive_recording.py
            evaluation/compare_methods.py evaluation/methods.py
-           evaluation/hard_tests.py
+           evaluation/hard_tests.py evaluation/slam_test.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -1,10 +1,10 @@
 # Autonomous warehouse robot with ROS 2
 
-A simulated warehouse robot that maps a room with its LiDAR, finds its own position,
+A simulated warehouse robot that maps a room with its LiDAR (SLAM), finds its own position,
 plans safe paths, drives around new obstacles and carries out a delivery mission.
 Built with **ROS 2 Jazzy**, **Webots** and **Python**.
 
-The mapping, localization, planning and path-following algorithms, including an extended
+The SLAM, localization, planning and path-following algorithms, including an extended
 Kalman filter and a particle filter, are written from scratch in Python. They are separate
 from ROS and Webots, so each one can be read and tested on its own.
 
@@ -19,6 +19,7 @@ the hall, is for obstacle tests.*
 | Capability | How it works |
 |---|---|
 | Mapping | Builds an occupancy grid from 360-beam LiDAR scans |
+| SLAM | Recognises places where it was before, and repairs the drift in the whole map |
 | Localization | Matches each LiDAR scan with the saved map to correct the odometry |
 | Finding a lost robot | A particle filter tests 10,000 guesses against the LiDAR until they agree on one place |
 | Recovering from being moved | Notices within seconds that the LiDAR no longer fits the map, stops, turns on the spot and finds its new place |
@@ -157,6 +158,34 @@ The robot itself uses scan matching together with the particle filter, as descri
 | The robot is pushed or slides | Scan matching | It always searches around its last position |
 | Two places look the same | Particle filter | In theory it keeps both until the LiDAR sees a difference; not tested yet |
 
+## Drawing a map that corrects itself (SLAM)
+
+A map drawn from wheels and gyro bends, because their small errors add up. SLAM keeps the
+scans, notices when the robot comes back to a known place, and shares the mistake over the
+whole drive.
+
+![The same scans without and with SLAM](docs/images/slam-before-after.png)
+
+*One recorded 12 m drive with worse wheels and no gyro. Left: drawn where the wheels say.
+Right: after SLAM.*
+
+| Recorded 12 m drive, wheels with added errors | Average / worst position error | Wall cells in the right place |
+|---|---|---|
+| Wheels only | 24.0 / 72 cm | 35% |
+| Wheels only, with SLAM | 1.3 / 3 cm | 99% |
+| Wheels and gyro | 8.3 / 17 cm | 74% |
+| Wheels and gyro, with SLAM | 1.3 / 3 cm | 100% |
+
+A wrong loop would destroy the map, so each one must be possible after the distance driven,
+fit well, and be confirmed by a second place nearby.
+
+SLAM can only repair what it sees again. In a first live run in Webots, with the same wheel
+errors, the robot stopped 2.1 m before home. It was then 7 cm and 3.5° away from its true
+position, and the saved map was still slightly bent. A complete live round trip has not been
+measured yet.
+
+[How to run it](docs/COMMANDS.md#build-a-map-that-corrects-itself-slam)
+
 ## Driving around new obstacles
 
 ![A new path around a box in the aisle, shown in RViz](docs/images/obstacle-avoidance.png)
@@ -202,22 +231,22 @@ flowchart TD
     follower -- result --> mission
 ```
 
-The mapper is not in the picture. It runs once, before the other programs, to make the
-saved map.
+The mapper and SLAM are not in the picture. One of them runs once, before the other
+programs, to make the saved map.
 
 | Folder in `src/autonav_simulation` | What it holds |
 |---|---|
 | [`controllers/robot_controller`](src/autonav_simulation/controllers/robot_controller/README.md) | Drives the robot, publishes its sensors and stops for obstacles |
 | [`estimation`](src/autonav_simulation/estimation/README.md) | Wheel and gyro fusion, extended Kalman filter and particle filter |
-| [`mapping`](src/autonav_simulation/mapping/README.md) | Occupancy grid, mapper and map files |
+| [`mapping`](src/autonav_simulation/mapping/README.md) | Occupancy grid, mapper, SLAM and map files |
 | [`localization`](src/autonav_simulation/localization/README.md) | Finding and following the robot on the saved map |
-| `evaluation` | Records drives and compares the localization methods |
+| `evaluation` | Records drives, compares the localization methods and tests SLAM |
 | [`planning`](src/autonav_simulation/planning/README.md) | A* planner and live obstacle map |
 | `following` | Pure pursuit and the path follower |
 | `mission` | Delivery trip and its runner |
 | `launch`, `rviz`, `urdf` | Startup, RViz views and robot description |
 | `worlds`, `protos` | Webots worlds, warehouse objects and Pioneer 3-DX model |
-| `test` | Tests of the two filters and of finding a moved robot |
+| `test` | Tests of the two filters, SLAM and finding a moved robot |
 
 ## Run it
 
@@ -250,8 +279,12 @@ For the distribution centre, open `distribution_center.wbt` instead and type
   find itself again
 - [watch the particle filter](docs/COMMANDS.md#watch-the-particle-filter-find-the-robot)
   find a lost robot
+- [build a map with SLAM](docs/COMMANDS.md#build-a-map-that-corrects-itself-slam) and see it
+  straighten when the robot comes back
 
-The tests need no simulator: `./autonav test`.
+These need no simulator: `./autonav test` runs the tests, and `./autonav slam-test` compares
+the maps with and without SLAM. For the second one, first record a drive with
+`./autonav record <name>`, because recordings are not in the repository.
 
 The repository already includes a saved map of each world. The
 [command guide](docs/COMMANDS.md) shows how to make a new one, and what to do if something
@@ -264,6 +297,8 @@ goes wrong.
 - A robot that was moved drives on for about 2 s before it notices, and it forgets its goal.
 - `warehouse.wbt` looks the same from both ends, so a lost robot can choose the wrong one.
 - The extended Kalman filter has only run on recorded drives.
+- SLAM repairs the map only when the robot comes back to a place it knows, and the planner
+  cannot use the map while SLAM is still drawing it.
 - New obstacles are treated as standing still.
 - Nothing has been tested on a real robot yet.
 
